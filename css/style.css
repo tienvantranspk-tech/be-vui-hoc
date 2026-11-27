@@ -1550,7 +1550,21 @@ ol.sugg li { display: flex; gap: .6rem; align-items: flex-start; background: #f6
 .ch-area .q-body { gap: .7rem; }
 .ch-area .answers { gap: .6rem; width: min(100%, 34rem); }
 
-.ch-wrap { padding: 6px; border-radius: 16px; background: #fff; box-shadow: 0 7px 0 var(--sc-dark); }
+/* Khung gỗ có độ dày: viền sáng phía trên, cạnh dày phía dưới, bóng đổ xuống nền */
+.ch-wrap {
+  padding: .65rem; border-radius: 18px;
+  background: linear-gradient(150deg, #b5743f 0%, #8a4f24 45%, #6a3a17 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 222, 176, .55), inset 0 -3px 0 rgba(40, 18, 0, .35),
+    0 10px 0 #4c2a0f, 0 18px 26px rgba(70, 35, 0, .3);
+}
+/* Vân gỗ phủ nhẹ lên các ô, và bóng mép trong để bàn cờ trông lõm vào khung */
+.ch-board::after {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit;
+  background-image:
+    repeating-linear-gradient(93deg, rgba(120, 66, 18, .09) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(87deg, rgba(120, 66, 18, .06) 0 2px, transparent 2px 15px);
+  box-shadow: inset 0 3px 7px rgba(60, 28, 0, .38), inset 0 0 0 1px rgba(60, 28, 0, .3);
+}
 /* Bàn cờ vuông, tự co theo khung hình */
 .ch-board {
   --bs: min(calc(100vw - 3rem), calc(100vh - 21rem), 34rem);
@@ -1559,8 +1573,8 @@ ol.sugg li { display: flex; gap: .6rem; align-items: flex-start; background: #f6
   border-radius: 10px; overflow: hidden; touch-action: none;
 }
 .ch-sq { position: relative; transition: background-color .2s; }
-.ch-sq.lt { background-color: #fbecce; }
-.ch-sq.dk { background-color: #d99f63; }
+.ch-sq.lt { background-color: #f8e3b9; }
+.ch-sq.dk { background-color: #cf9152; }
 .ch-rk, .ch-fl { position: absolute; font: 700 calc(var(--bs) * .028)/1 var(--font); pointer-events: none; }
 .ch-rk { left: 5%; top: 5%; }
 .ch-fl { right: 6%; bottom: 4%; }
@@ -1594,20 +1608,58 @@ ol.sugg li { display: flex; gap: .6rem; align-items: flex-start; background: #f6
   transform: translate(calc(var(--x, 0) * 100%), calc(var(--y, 0) * 100%));
   display: grid; place-items: center;
 }
-.ch-pc { transition: transform .26s ease-in-out; z-index: 1; }
-.ch-pc svg { width: 90%; height: 90%; filter: drop-shadow(0 calc(var(--bs) * .004) 0 rgba(60, 30, 0, .25)); transition: transform .35s, opacity .35s; }
+.ch-pc { transition: transform .3s cubic-bezier(.4, 0, .3, 1); z-index: 1; }
+/* Bóng tròn dưới chân quân cờ */
+.ch-pc::before {
+  content: ''; position: absolute; left: 17%; right: 17%; bottom: 5%; height: 13%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(70, 35, 0, .42), rgba(70, 35, 0, 0));
+  transition: transform .2s, opacity .2s;
+}
+.ch-pc svg { position: relative; width: 90%; height: 90%; filter: drop-shadow(0 calc(var(--bs) * .005) calc(var(--bs) * .003) rgba(60, 30, 0, .3)); transition: transform .2s ease-out; transform-origin: 50% 88%; }
+/* Quân đang chọn: nhấc lên, bóng nhỏ lại */
+.ch-pc.lift svg { transform: translateY(-11%) scale(1.08); }
+.ch-pc.lift::before { transform: scale(.72); opacity: .55; }
 .ch-pc.ch-drag { transition: none; z-index: 5; }
-.ch-pc.ch-taken svg { transform: scale(.3) rotate(25deg); opacity: 0; }
+.ch-pc.ch-drag::before { opacity: 0; }
+/* Đi quân: nhảy vòng cung rồi đáp xuống nhún nhẹ; Mã nhảy cao hơn */
+.ch-pc.hop svg { animation: ch-hop .42s ease-out; }
+.ch-pc.hop[data-t="n"] svg { animation-name: ch-hop-hi; }
+.ch-pc.hop::before { animation: ch-hop-shadow .42s ease-out; }
+@keyframes ch-hop { 0% { transform: translateY(-11%) scale(1.08); } 45% { transform: translateY(-26%) scale(1.1); } 80% { transform: translateY(0) scale(1.06, .9); } 100% { transform: none; } }
+@keyframes ch-hop-hi { 0% { transform: translateY(-11%) scale(1.08); } 45% { transform: translateY(-48%) scale(1.14) rotate(-8deg); } 80% { transform: translateY(0) scale(1.08, .88); } 100% { transform: none; } }
+@keyframes ch-hop-shadow { 45% { transform: scale(.6); opacity: .4; } }
+/* Quân bị ăn: văng ra khỏi bàn */
+.ch-pc.ch-taken { z-index: 4; }
+.ch-pc.ch-taken::before { opacity: 0; }
+.ch-pc.ch-taken svg { animation: ch-fly .6s ease-in forwards; }
+@keyframes ch-fly {
+  0% { transform: none; opacity: 1; }
+  25% { transform: translateY(-30%) rotate(-12deg) scale(1.12); opacity: 1; }
+  100% { transform: translate(70%, -170%) rotate(55deg) scale(.35); opacity: 0; }
+}
+/* Vua bị chiếu hết: ngã xuống */
+.ch-pc.fallen svg { transform: rotate(78deg) translate(8%, -6%); transition: transform .6s cubic-bezier(.5, -.4, .6, 1.4); }
+.ch-pc.fallen::before { transform: scaleX(1.35); }
 .ch-pc.ch-promo svg { animation: ch-grow .55s ease-out; }
 @keyframes ch-grow { 0% { transform: scale(.4); } 60% { transform: scale(1.3); } 100% { transform: scale(1); } }
-.ch-svg .pb { stroke-width: 1.5; stroke-linejoin: round; }
-.ch-svg.cw .pb { fill: #fffdf6; stroke: #3b3148; }
-.ch-svg.cb .pb { fill: #3e3552; stroke: #16111f; }
+/* Tia lửa khi ăn quân, tia sáng khi nhặt sao / phong cấp */
+.ch-burst span { animation: ch-burst .65s ease-out forwards; }
+@keyframes ch-burst { 0% { transform: scale(.3); opacity: 0; } 30% { transform: scale(1.3); opacity: 1; } 100% { transform: scale(1.7); opacity: 0; } }
+
+/* Màu quân cờ: thân sáng bên trái, tối dần sang phải; phần tròn sáng như quả cầu; vệt bóng loáng */
+.ch-svg .pb, .ch-svg .ps { stroke-width: 1.3; stroke-linejoin: round; }
+.ch-svg.cw .pb { fill: url(#chg-w); stroke: #5b4630; }
+.ch-svg.cw .ps { fill: url(#chs-w); stroke: #5b4630; }
+.ch-svg.cb .pb { fill: url(#chg-b); stroke: #0f0b17; }
+.ch-svg.cb .ps { fill: url(#chs-b); stroke: #0f0b17; }
 .ch-svg .pd { fill: none; stroke-width: 1.6; stroke-linecap: round; }
-.ch-svg.cw .pd { stroke: #3b3148; }
-.ch-svg.cb .pd { stroke: #f1eaff; }
-.ch-svg.cw .pe { fill: #3b3148; }
-.ch-svg.cb .pe { fill: #f1eaff; }
+.ch-svg.cw .pd { stroke: #5b4630; }
+.ch-svg.cb .pd { stroke: #efe8ff; }
+.ch-svg.cw .pe { fill: #3b2c1c; }
+.ch-svg.cb .pe { fill: #efe8ff; }
+.ch-svg .ph { fill: none; stroke-width: 1.5; stroke-linecap: round; }
+.ch-svg.cw .ph { stroke: rgba(255, 255, 255, .95); }
+.ch-svg.cb .ph { stroke: rgba(205, 195, 245, .55); }
 
 /* Sao, dấu ❓ (nằm trên quân cờ) */
 .ch-badge span { font-size: calc(var(--bs) * .075); line-height: 1; transition: transform .35s, opacity .35s; }

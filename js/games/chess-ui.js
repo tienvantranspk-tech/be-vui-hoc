@@ -16,30 +16,54 @@
   const noop = () => {};
   const strip = (t) => String(t).replace(/\p{Extended_Pictographic}|️/gu, '').replace(/\s+/g, ' ').trim();
 
-  // ===== Hình quân cờ (vẽ riêng cho app, khung 45 × 45) =====
-  const BASE = '<path class="pb" d="M9.5 39.5h26a1.6 1.6 0 0 0 1.6-1.6v-.9a3 3 0 0 0-3-3h-23.2a3 3 0 0 0-3 3v.9a1.6 1.6 0 0 0 1.6 1.6z"/>';
+  // ===== Hình quân cờ (vẽ riêng cho app, khung 45 × 45), đổ bóng cho trông tròn khối =====
+  // pb: thân (sáng bên trái, tối dần sang phải như hình trụ) · ps: phần tròn (sáng như quả cầu)
+  // pd: nét chi tiết · pe: mắt Mã · ph: vệt bóng loáng
+  const BASE = '<path class="pb" d="M9.5 39.5h26a1.6 1.6 0 0 0 1.6-1.6v-.9a3 3 0 0 0-3-3h-23.2a3 3 0 0 0-3 3v.9a1.6 1.6 0 0 0 1.6 1.6z"/>' +
+    '<path class="ph" d="M10.6 36.6h5"/>';
   const SHAPES = {
     p: '<path class="pb" d="M15.8 34c.4-5.4 3.2-9.2 4.6-11.4h4.2c1.4 2.2 4.2 6 4.6 11.4z"/>' +
-       '<ellipse class="pb" cx="22.5" cy="21.6" rx="6.4" ry="2.3"/><circle class="pb" cx="22.5" cy="13.4" r="5.7"/>' + BASE,
+       '<ellipse class="pb" cx="22.5" cy="21.6" rx="6.4" ry="2.3"/><circle class="ps" cx="22.5" cy="13.4" r="5.7"/>' +
+       '<path class="ph" d="M18.6 32.4c.4-3 1.6-5.6 2.6-7.4"/><path class="ph" d="M19.4 11.2c.6-1.2 1.6-1.9 2.6-2.1"/>' + BASE,
     r: '<path class="pb" d="M14.2 16.6h16.6l-1.3 14.6h-14z"/>' +
        '<path class="pb" d="M11.6 9.4h4.6v3.6h3v-3.6h6.6v3.6h3v-3.6h4.6v7.2h-21.8z"/>' +
-       '<rect class="pb" x="12" y="30.8" width="21" height="3.4" rx="1.6"/>' + BASE,
+       '<rect class="pb" x="12" y="30.8" width="21" height="3.4" rx="1.6"/>' +
+       '<path class="ph" d="M16.8 18.8l-.8 10.4"/><path class="ph" d="M13.8 11.2v3.4"/>' + BASE,
     b: '<path class="pb" d="M17.2 30.4h10.6l1.6 3.8h-13.8z"/>' +
        '<path class="pb" d="M22.5 10.6c6 4.4 8.6 10 6.6 16.6h-13.2c-2-6.6.6-12.2 6.6-16.6z"/>' +
-       '<rect class="pb" x="15" y="27" width="15" height="3.4" rx="1.6"/><circle class="pb" cx="22.5" cy="8.2" r="2.6"/>' +
-       '<path class="pd" d="M25.2 15.4l-4.4 5.4"/>' + BASE,
+       '<rect class="pb" x="15" y="27" width="15" height="3.4" rx="1.6"/><circle class="ps" cx="22.5" cy="8.2" r="2.6"/>' +
+       '<path class="pd" d="M25.2 15.4l-4.4 5.4"/><path class="ph" d="M19.4 14.8c-2 2.4-3 5.4-2.6 9.2"/>' + BASE,
     q: '<path class="pb" d="M10.8 31 9.2 15.6l6.8 8 6.5-11.4 6.5 11.4 6.8-8L34.2 31z"/>' +
-       '<circle class="pb" cx="9" cy="13.6" r="2.5"/><circle class="pb" cx="22.5" cy="10" r="2.7"/><circle class="pb" cx="36" cy="13.6" r="2.5"/>' +
-       '<rect class="pb" x="11" y="30.8" width="23" height="3.4" rx="1.6"/>' + BASE,
+       '<circle class="ps" cx="9" cy="13.6" r="2.5"/><circle class="ps" cx="22.5" cy="10" r="2.7"/><circle class="ps" cx="36" cy="13.6" r="2.5"/>' +
+       '<rect class="pb" x="11" y="30.8" width="23" height="3.4" rx="1.6"/>' +
+       '<path class="ph" d="M12.2 20.4l.9 8.4"/><path class="ph" d="M20.4 18.4l-1.6 2.8"/>' + BASE,
     k: '<path class="pb" d="M12.2 31c-3.4-7.2-.8-12.4 4.6-12.4 3 0 5 1.6 5.7 3.6.7-2 2.7-3.6 5.7-3.6 5.4 0 8 5.2 4.6 12.4z"/>' +
-       '<circle class="pb" cx="22.5" cy="17.4" r="3.2"/>' +
+       '<circle class="ps" cx="22.5" cy="17.4" r="3.2"/>' +
        '<path class="pb" d="M21 3.8h3v3h3v3h-3v3.8h-3v-3.8h-3v-3h3z"/>' +
-       '<rect class="pb" x="12" y="30.8" width="21" height="3.4" rx="1.6"/>' + BASE,
+       '<rect class="pb" x="12" y="30.8" width="21" height="3.4" rx="1.6"/>' +
+       '<path class="ph" d="M14.4 22c-1.6 2-2 4.8-.9 7.4"/><path class="ph" d="M22 5v7"/>' + BASE,
     n: '<path class="pb" d="M14.6 34.2c-.2-5.2 2.2-8.8 5.4-11.4-2.8.6-5.6 1.8-7.2 3.6-1.8 1.2-3.8 0-3.6-2 .4-3.4 3.2-7 5.6-9.8.6-2.4 2-4.4 3.6-5.4V6l3.2 2.6c6.4.4 11 4.8 11.8 12 .6 5.6-.6 10-1.6 13.6z"/>' +
-       '<circle class="pe" cx="19.2" cy="14.4" r="1.4"/><path class="pd" d="M26.4 11.6c2.6 2.4 4 6 4.2 10.4"/>' + BASE,
+       '<circle class="pe" cx="19.2" cy="14.4" r="1.4"/><path class="pd" d="M26.4 11.6c2.6 2.4 4 6 4.2 10.4"/>' +
+       '<path class="ph" d="M17.4 31.6c.2-3 1.4-5.6 3-7.6"/><path class="ph" d="M15.6 17.4c1-1.6 2.2-3 3.4-4.2"/>' + BASE,
   };
+  // Màu chuyển dùng chung cho mọi quân cờ (đặt một lần trong trang)
+  if (typeof document !== 'undefined' && !document.getElementById('ch-defs')) {
+    const lin = (id, stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2=".25">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+    const rad = (id, stops) => `<radialGradient id="${id}" cx=".34" cy=".3" r=".8">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</radialGradient>`;
+    const defs = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    defs.id = 'ch-defs';
+    defs.setAttribute('aria-hidden', 'true');
+    defs.setAttribute('style', 'position:absolute;width:0;height:0;overflow:hidden');
+    defs.innerHTML = '<defs>' +
+      lin('chg-w', [[0, '#ffffff'], [0.38, '#fff5e3'], [0.74, '#e0c79f'], [1, '#bb9a6b']]) +
+      lin('chg-b', [[0, '#857aa6'], [0.35, '#51476f'], [0.75, '#2d2545'], [1, '#191326']]) +
+      rad('chs-w', [[0, '#ffffff'], [0.5, '#fbf1de'], [1, '#d2b88f']]) +
+      rad('chs-b', [[0, '#9d92bd'], [0.45, '#4b4168'], [1, '#1a1427']]) +
+      '</defs>';
+    (document.body || document.documentElement).appendChild(defs);
+  }
   C.svg = (p) => `<svg viewBox="0 0 45 45" class="ch-svg ${C.colorOf(p) === 'w' ? 'cw' : 'cb'}" aria-hidden="true">${SHAPES[C.typeOf(p)]}</svg>`;
-  const pieceEl = (p) => { const el = h('div.ch-pc'); el.innerHTML = C.svg(p); return el; };
+  const pieceEl = (p) => { const el = h('div.ch-pc', { dataset: { t: C.typeOf(p) } }); el.innerHTML = C.svg(p); return el; };
   const pieceName = (p) => `${C.NAME[C.typeOf(p)]} ${C.colorOf(p) === 'w' ? 'trắng' : 'đen'}`;
 
   // ===== Bàn cờ: ô, quân (lớp riêng để trượt mượt), dấu trên ô =====
@@ -71,21 +95,48 @@
         B.showCheck();
       },
       pieceAt: (i) => pcs[i],
-      // Đi quân có hiệu ứng trượt; quân bị ăn thì mờ dần
+      // Quân đang được chọn thì nhấc lên (bóng dưới chân nhỏ lại)
+      lift(i) {
+        Object.values(pcs).forEach((pe) => pe.classList.remove('lift'));
+        if (i >= 0 && pcs[i]) pcs[i].classList.add('lift');
+      },
+      // Hiệu ứng nổ nhỏ trên ô (ăn quân, nhặt sao)
+      burst(i, text = '💥') {
+        const b = h('div.ch-badge.ch-burst', h('span', text));
+        place(b, i);
+        top.appendChild(b);
+        setTimeout(() => b.remove(), 700);
+      },
+      // Vua bị chiếu hết thì ngã xuống
+      topple(i) { if (pcs[i]) pcs[i].classList.add('fallen'); },
+      // Đi quân: trượt tới ô mới và nhảy vòng cung (Mã nhảy cao hơn); quân bị ăn văng ra ngoài
       async move(m, next) {
         const pe = pcs[m.from];
         const capAt = m.epCap != null ? m.epCap : m.to;
         const victim = capAt !== m.from ? pcs[capAt] : null;
         delete pcs[m.from];
-        if (victim) { delete pcs[capAt]; victim.classList.add('ch-taken'); setTimeout(() => victim.remove(), 420); }
-        if (pe) { place(pe, m.to); pcs[m.to] = pe; }
-        if (m.castle) { const [rf, rt] = m.castle; const r = pcs[rf]; if (r) { delete pcs[rf]; place(r, rt); pcs[rt] = r; } }
+        if (pe) {
+          pe.classList.remove('lift', 'hop');
+          void pe.offsetWidth;
+          pe.classList.add('hop');
+          setTimeout(() => pe.classList.remove('hop'), 450);
+          place(pe, m.to);
+          pcs[m.to] = pe;
+        }
+        if (victim) {
+          delete pcs[capAt];
+          setTimeout(() => { victim.classList.add('ch-taken'); B.burst(capAt); }, 170);
+          setTimeout(() => victim.remove(), 800);
+        }
+        if (m.castle) { const [rf, rt] = m.castle; const r = pcs[rf]; if (r) { delete pcs[rf]; r.classList.add('hop'); place(r, rt); pcs[rt] = r; } }
         B.pos = next;
         B.showCheck();
         if (m.promo && pe) {
-          await sleep(280);
+          await sleep(300);
           pe.innerHTML = C.svg(next.b[m.to]);
+          pe.dataset.t = C.typeOf(next.b[m.to]);
           pe.classList.add('ch-promo');
+          B.burst(m.to, '✨');
         }
       },
       mark(i, cls, on = true) { if (i >= 0) sqs[i].classList.toggle(cls, on); },
@@ -126,6 +177,7 @@
       board.clear('sel', 'mv', 'cap');
       sel = i;
       list = i >= 0 ? movesOf(i) || [] : [];
+      board.lift(i);
       if (i < 0) return;
       board.mark(i, 'sel');
       list.forEach((m) => { board.mark(m.to, 'mv'); if (m.cap) board.mark(m.to, 'cap'); });
@@ -300,6 +352,7 @@
           board.mark(hunter, 'hl');
           board.mark(at, 'no');
           App.Sound.play('wrong');
+          ctx.cheer(false);
           ctx.say(`Ối! ${C.NAME[C.typeOf(pos.b[hunter])]} đen canh ô đó nên ăn mất quân của bé rồi. Thử lại nhé!`, true, true);
           // Quân đen trượt tới ăn quân của bé
           await sleep(350);
@@ -319,11 +372,13 @@
         if (k >= 0 && !got.has(k)) {
           got.add(k);
           badges[k].classList.add('got');
+          board.burst(at, '✨');
           App.Sound.play('coin');
         }
         danger();
         if (got.size === starSq.length) {
           solved = true;
+          ctx.cheer(true);
           const tidy = fails === 0 && moves <= q.par;
           record(q.skill, tidy);
           ctx.say(tidy ? '🌟 Nhặt hết sao rồi, đi gọn quá!' : '🎉 Nhặt hết sao rồi!');
@@ -518,7 +573,12 @@
         if (first) { record(q.skill, ok); first = false; }
         if (ok) {
           const next = board.pos;
-          if (q.goal === 'mate') { board.mark(C.kingOf(next, C.other(start.turn)), 'mate'); ctx.say('🏆 Chiếu hết! Vua đen không chạy được nữa.'); }
+          if (q.goal === 'mate') {
+            const k = C.kingOf(next, C.other(start.turn));
+            board.mark(k, 'mate');
+            setTimeout(() => board.topple(k), 350);
+            ctx.say('🏆 Chiếu hết! Vua đen không chạy được nữa.');
+          }
           else if (q.goal === 'check') ctx.say('⚡ Chiếu! Vua đen đang bị tấn công.');
           return;
         }
@@ -545,7 +605,7 @@
         if (!alive) return;
         board.mark(sol.to, 'ok');
         await board.move(sol, C.make(start, sol));
-        if (q.goal === 'mate') board.mark(C.kingOf(board.pos, C.other(start.turn)), 'mate');
+        if (q.goal === 'mate') { const k = C.kingOf(board.pos, C.other(start.turn)); board.mark(k, 'mate'); setTimeout(() => board.topple(k), 350); }
       },
       destroy() { alive = false; },
     };
@@ -564,7 +624,8 @@
       api.card.classList.add('ch-area');
       // Thú cưng của bé đứng cạnh bàn cờ, nói lời dẫn và lời nhắc (bong bóng thoại)
       const msg = h('div.ch-msg');
-      const coach = h('div.ch-coach', App.UI.pet(App.Store.state.pet, 3.4, { grow: false }), msg);
+      const petEl = App.UI.pet(App.Store.state.pet, 3.4, { grow: false });
+      const coach = h('div.ch-coach', petEl, msg);
       let board = null;
       const ctx = {
         at: -1,
@@ -572,6 +633,12 @@
           board = Board(C.parse(q.fen), opts);
           api.left.appendChild(h('div.q-visual', h('div.ch-wrap', board.el)));
           return board;
+        },
+        // Thú cưng nhảy mừng khi đúng, giật mình khi sai
+        cheer(ok) {
+          if (coach.hidden) return;
+          App.UI.petAnim(petEl, ok ? 'jump' : 'oops');
+          if (ok) App.UI.hearts(petEl);
         },
         say(text, warn, voice) {
           msg.textContent = text;
@@ -586,7 +653,7 @@
       if (COACH[q.mode]) ctx.say(COACH[q.mode]);
       const ctrl = MODES[q.mode](q, area, api, ctx);
       return {
-        showResult: ctrl.showResult || noop,
+        showResult(ok, v) { if (ctrl.showResult) ctrl.showResult(ok, v); ctx.cheer(ok); },
         retry: ctrl.retry || noop,
         reveal: ctrl.reveal || noop,
         destroy() { if (ctrl.destroy) ctrl.destroy(); api.card.classList.remove('ch-area'); },
