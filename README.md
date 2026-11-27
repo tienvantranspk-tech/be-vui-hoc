@@ -1,7 +1,8 @@
 # Bé Vui Học – Lớp 2
 
 App "vừa học vừa chơi" cho bé lớp 2, bám theo bộ sách **Kết nối tri thức với cuộc sống**:
-Toán 2, Tiếng Việt 2 và Tiếng Anh 2 (Global Success). Thiết kế cho máy tính bảng Android (chạm tay), dùng được cả khi xoay ngang lẫn xoay dọc.
+Toán 2, Tiếng Việt 2 và Tiếng Anh 2 (Global Success), kèm Đảo Lập Trình và Đảo Cờ Vua.
+Thiết kế cho máy tính bảng Android (chạm tay), dùng được cả khi xoay ngang lẫn xoay dọc.
 Cài được lên màn hình chính như một app thật và chơi được cả khi không có mạng.
 
 ## Cách mở app
@@ -48,6 +49,8 @@ Muốn chuyển sang máy khác thì dùng **Sao lưu dữ liệu** trong Góc p
 - [x] **Dạng bài bám sách giáo khoa và vở bài tập** (tháng 10/2026) – xem mục [Các dạng bài](#các-dạng-bài).
 - [x] **Đảo Lập Trình, bản đầu** (tháng 11/2026) – Thế giới 1–2, 30 màn, xem mục [Đảo Lập Trình](#đảo-lập-trình).
 - [ ] **Đảo Lập Trình, phần tiếp:** Thế giới 3 Quay hướng · Thế giới 4 Vòng lặp · Thế giới 5 Bút vẽ.
+- [x] **Đảo Cờ Vua, bản đầu** (tháng 11/2026) – Thế giới 1–2, 15 bài học, xem mục [Đảo Cờ Vua](#đảo-cờ-vua).
+- [ ] **Đảo Cờ Vua, phần tiếp:** Thế giới 3 Luật đặc biệt (nhập thành, phong cấp, bắt tốt qua đường, hòa cờ) · Thế giới 4 Đòn chiến thuật · Thế giới 5 Đấu với thú cưng.
 
 ## Đảo Lập Trình
 
@@ -57,6 +60,21 @@ Mục tiêu chính là rèn **tư duy logic**, không phải học thuộc lện
 - **Chạy thử không bị trừ gì.** Ba sao dành cho lời giải ít thẻ nhất, không cần gợi ý. Gợi ý chỉ mở sau hai lần chạy chưa được.
 - **Không tính vào điểm các môn.** Góc phụ huynh › Theo môn › Lập trình cho biết số màn đúng ngay lần chạy đầu, số lần tự sửa lỗi, số lần dùng gợi ý.
 - **Thêm màn mới:** sửa dữ liệu trong `js/subjects/laptrinh.js` (kí hiệu bản đồ ở đầu `js/games/code-core.js`).
+
+## Đảo Cờ Vua
+
+Học cờ theo kiểu "mỗi bài vài phút": giới thiệu ngắn → luyện ngay → báo đúng / sai tức thì. Mỗi bài khoảng 8 câu,
+thú cưng của bé đứng cạnh bàn cờ nói lời dẫn và giải thích khi bé đi sai. Bé đi quân bằng cách chạm quân rồi chạm ô có chấm xanh, hoặc kéo quân.
+
+- **Thế giới 1 – Làm quen quân cờ (8 bài):** tên các quân, bàn cờ lúc bắt đầu, cách đi của Xe, Tượng, Hậu, Vua, Mã, Tốt (đi 2 ô nước đầu, ăn chéo, phong Hậu), bài ôn tập có trùm cuối.
+- **Thế giới 2 – Ăn quân và chiếu tướng (7 bài):** ăn quân, giá trị quân (Tốt 1 · Mã 3 · Tượng 3 · Xe 5 · Hậu 9), tránh ô quân đen đang canh,
+  ăn mà không bị ăn lại, chiếu tướng, ba cách thoát chiếu (chạy, ăn, chặn), chiếu hết sau một nước.
+- **Các dạng bài:** thẻ giới thiệu và bàn cờ cho bé đi thử · **ăn sao** (một quân đi nhiều nước nhặt hết ⭐; 3 sao khi đi ít nước nhất) ·
+  chạm các ô ❓ quân đi tới được · chạm vào quân cờ · chọn đáp án · **đi một nước** để ăn quân, chiếu, thoát chiếu, chiếu hết.
+- **Bài mới mỗi lần chơi:** thế cờ được tạo ngẫu nhiên, và luật cờ trong `js/games/chess-core.js` kiểm tra từng thế: có lời giải, số nước ít nhất, đáp án đúng.
+- **Không tính vào điểm các môn.** Góc phụ huynh › Theo môn › Cờ vua cho biết số bài đã học, tỉ lệ đúng ngay và từng kỹ năng.
+- **Sửa nội dung:** `js/subjects/covua.js` (danh sách bài, cách tạo từng dạng câu). Bàn cờ và các dạng bài: `js/games/chess-ui.js`.
+  Hình quân cờ do app tự vẽ (SVG), không dùng hình của trang web hay ứng dụng khác.
 
 ## Các dạng bài
 
@@ -181,7 +199,7 @@ css/style.css           Giao diện (màu sắc, bố cục, hiệu ứng)
 js/core/                Lõi: lưu dữ liệu, âm thanh, giọng đọc, chuyển màn hình, phần thưởng, tính toán bảng đánh giá (report.js)
 js/data/                Thú cưng, đồ ăn, phụ kiện, sticker, huy hiệu, lịch học theo tuần ở lớp (schedule.js)
 js/games/               Bộ máy chơi: các dạng câu hỏi và hình minh họa
-js/subjects/            Nội dung từng môn (Toán, Tiếng Việt, Tiếng Anh)
+js/subjects/            Nội dung từng môn (Toán, Tiếng Việt, Tiếng Anh), Đảo Lập Trình (laptrinh.js), Đảo Cờ Vua (covua.js)
 js/screens/             Các màn hình (trang chủ, bản đồ, chơi, kết quả, thú cưng, album, phụ huynh, ảnh báo cáo tuần, nghỉ ngơi)
 tai-lieu/               Bản đồ chương trình lớp 2 (mục lục 3 môn, từ vựng tiếng Anh, tiến độ theo tuần)
 ```

@@ -28,6 +28,8 @@
       tasks: [],
       // Đảo Lập Trình: cách bé giải từng màn. levels: id màn → { n, tidy, runs, fails, hints, selfFix, t }
       code: { levels: {} },
+      // Đảo Cờ Vua: kết quả từng kỹ năng. skills: id kỹ năng → { n: số câu, ok: số câu đúng ngay lần đầu }
+      chess: { skills: {} },
       // Bài đọc tuần này do bố mẹ gõ (lấy từ sách của bé): { title, text, at }
       weekText: null,
       streak: { cur: 0, best: 0, last: null },

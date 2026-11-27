@@ -74,6 +74,8 @@
           const node = h('button.node', { class: cls, 'aria-label': `${stage.short}: ${stage.name}` }, face);
           node.addEventListener('click', () => openStage(sub, topic, stage, { canPlay, unlocked, stars }));
           path.appendChild(h('div.node-wrap', { style: { left: x + '%', top: y + 'rem' } },
+            // Bài đang học: bong bóng "Bắt đầu!" nhún nhảy phía trên (đảo nào bật startTip)
+            sub.startTip && isCurrent && unlocked ? h('div.node-tip', 'Bắt đầu!') : null,
             node,
             h('div.node-label', stage.short),
             h('div.node-stars', canPlay && R.done(key) ? '⭐'.repeat(stars) + '☆'.repeat(3 - stars) : '')));

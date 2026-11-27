@@ -176,11 +176,12 @@
     const A = R.ability();
     const a = A[subj];
     const cards = [];
-    cards.push(h('div.subj-pick.wide', [...Rp.SUBJ, 'code'].map((sid) => h('button.chip', {
+    cards.push(h('div.subj-pick.wide', [...Rp.SUBJ, 'code', 'chess'].map((sid) => h('button.chip', {
       class: sid === subj ? 'on' : '',
       onclick: () => { App.Sound.play('tap'); subj = sid; redraw(); },
     }, `${Rp.icon(sid)} ${Rp.name(sid)}`))));
     if (subj === 'code') return cards.concat(viewCode());
+    if (subj === 'chess') return cards.concat(viewChess());
 
     const sp = Rp.speed(subj);
     cards.push(wide(`📊 Xếp loại ${Rp.name(subj)}`,
@@ -259,13 +260,49 @@
           chip(LV[t.level][0], LV[t.level][1]))))),
     ];
   }
+  // Đảo Cờ Vua: kết quả từng kỹ năng (đúng ngay lần đầu), tiến độ từng thế giới
+  function viewChess() {
+    const Rp = P();
+    const c = App.Chess.summary();
+    const LV = { chac: ['Chắc', 'good'], dang: ['Đang học', 'ok'], chua: ['Chưa học', 'none'] };
+    const topics = Rp.topics('chess').filter((t) => t.total);
+    const lessons = topics.reduce((s, t) => s + t.done, 0), allLessons = topics.reduce((s, t) => s + t.total, 0);
+    const rows = Object.entries(App.Chess.SKILLS).map(([id, name]) => ({ id, name, ...(c.skills[id] || { n: 0, ok: 0 }) })).filter((s) => s.n);
+    rows.forEach((s) => { s.p = Rp.pct(s.ok, s.n); });
+    const notes = [];
+    if (!c.n) notes.push('Bé chưa học bài nào. Bố mẹ ngồi cùng bé ở Bài 1 để bé làm quen tên các quân cờ nhé.');
+    else {
+      const weak = rows.filter((s) => s.n >= 3 && s.p < 70).sort((a, b) => a.p - b.p)[0];
+      const strong = rows.filter((s) => s.n >= 3 && s.p >= 85).sort((a, b) => b.p - a.p)[0];
+      if (strong) notes.push(`Bé làm tốt nhất: ${strong.name.toLowerCase()} (đúng ngay ${strong.p}%).`);
+      if (weak) notes.push(`Nên luyện thêm: ${weak.name.toLowerCase()} (đúng ngay ${weak.p}%). Bố mẹ có thể bày bàn cờ thật và cho bé đi thử cùng.`);
+    }
+    return [
+      h('div.p-card.wide', h('h3', '♟️ Cờ vua'),
+        h('div.p-stats.four',
+          tile(`${lessons}/${allLessons}`, 'bài đã học'),
+          tile(c.n, 'câu đã làm'),
+          tile(c.n ? Rp.pct(c.ok, c.n) + '%' : '–', 'đúng ngay lần đầu'),
+          tile(rows.length, 'kỹ năng đã gặp')),
+        notes.map((t) => h('p.ab-note', t)),
+        h('p.muted', { style: { marginTop: '.4rem' } }, 'Không tính vào điểm các môn. Mỗi bài học ngắn: giới thiệu rồi luyện ngay; bài "ăn sao" được 3 sao khi đi ít nước nhất và không để quân bị ăn.')),
+      wide('🎯 Kỹ năng',
+        rows.length ? rows.map((s) => h('div.p-row', h('div.lbl', s.name, h('small', `${s.n} câu · đúng ngay ${s.p}%`)), bar(s.p, Rp.color(s.p, 'cb'))))
+          : empty('Chưa có dữ liệu.')),
+      wide('🗂️ Các thế giới',
+        h('div.topic-grid', topics.map((t) => h('div.topic-row',
+          h('div.lbl', `${t.topic.icon} ${t.topic.short}: ${t.topic.name}`, h('small', `${t.topic.idea} · ${t.done}/${t.total} bài`)),
+          bar((t.done / t.total) * 100, 'var(--chess)'),
+          chip(LV[t.level][0], LV[t.level][1]))))),
+    ];
+  }
   const mistakeRow = (m) => h('div.p-row',
     h('div.lbl', (m.q.note || [m.q.prompt, m.q.big && App.U.plain(m.q.big)].filter(Boolean).join('  ')).replace(/\n/g, ' '),
       h('small', 'Đáp án: ' + answerOf(m.q))));
 
   // ================= 📈 Tiến bộ =================
   const CATS = [['toan', 'Toán', 'var(--toan)'], ['tv', 'Tiếng Việt', 'var(--tv)'], ['ta', 'Tiếng Anh', 'var(--ta)'], ['code', 'Lập trình', 'var(--code)'],
-    ['review', 'Ôn câu sai', 'var(--orange)'], ['pet', 'Thú cưng, sticker', 'var(--pink)'], ['other', 'Khác', '#c3c8d8']];
+    ['chess', 'Cờ vua', 'var(--chess)'], ['review', 'Ôn câu sai', 'var(--orange)'], ['pet', 'Thú cưng, sticker', 'var(--pink)'], ['other', 'Khác', '#c3c8d8']];
   const legend = (items) => h('div.legend', items.map(([, label, color]) => h('span', h('i', { style: { background: color } }), label)));
   function viewProgress() {
     const Rp = P();

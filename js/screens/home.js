@@ -1,10 +1,10 @@
-/* Trang chủ: thú cưng + các "thế giới" (ba môn học ở trường và Đảo Lập Trình) */
+/* Trang chủ: thú cưng + các "thế giới" (ba môn học ở trường, Đảo Lập Trình và Đảo Cờ Vua) */
 (function (App) {
   'use strict';
   const { h } = App.U;
   const R = App.Rewards;
   const SUBJECTS = ['toan', 'tv', 'ta'];   // các môn có lịch học ở lớp
-  const WORLDS = [...SUBJECTS, 'code'];
+  const WORLDS = [...SUBJECTS, 'code', 'chess'];
 
   App.Screens.home = {
     render() {

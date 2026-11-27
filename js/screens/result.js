@@ -25,6 +25,10 @@
         subs[2] = 'Bé giải được hết rồi! Dùng ít thẻ hơn, không cần gợi ý là được 3 sao nhé!';
         subs[1] = subs[2];
       }
+      if (p.subject === 'chess') { // Đảo Cờ Vua: bài "ăn sao" được tính đúng ngay khi đi ít nước nhất
+        subs[2] = 'Bé học xong bài rồi! Đi ít nước hơn, chọn đúng ngay là được 3 sao nhé!';
+        subs[1] = 'Bé đã học xong bài! Chơi lại để nhớ cách đi thật chắc nhé!';
+      }
       const next = review ? null : R.nextStage(sub, R.key(p.subject, p.topic, p.stage));
       const title = weektext ? 'Luyện bài đọc xong! 📖' : review ? (reward.left ? 'Ôn tập xong! 💪' : 'Sửa hết lỗi rồi! 🏆') : titles[reward.stars];
       const subText = weektext ? `Bé làm đúng ngay ${p.firstTry}/${p.total} bài.` : review
