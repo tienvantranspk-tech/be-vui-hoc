@@ -29,6 +29,15 @@
         subs[2] = 'Bé học xong bài rồi! Đi ít nước hơn, chọn đúng ngay là được 3 sao nhé!';
         subs[1] = 'Bé đã học xong bài! Chơi lại để nhớ cách đi thật chắc nhé!';
       }
+      // Đấu cờ với thú cưng: thắng 3 sao, hòa 2 sao, thua 1 sao (chơi hết ván là qua chặng)
+      const game = p.game;
+      if (game) {
+        Object.assign(titles, { 3: 'Bé thắng rồi! 🏆', 2: 'Ván này hòa! 🤝', 1: 'Ván hay lắm! 👍' });
+        Object.assign(subs, { 3: `${st.profile.name} đã thắng ${game.pet}!`, 2: `${st.profile.name} và ${game.pet} giỏi ngang nhau!`, 1: `${game.pet} thắng ván này. Chơi lại để gỡ nhé!` });
+      }
+      // Vừa học xong bài mở ra một trận mới
+      const lost = !!game && game.res !== 'win'; // chưa thắng: mời đấu lại trước, chưa vội sang trận khó hơn
+      const opened = review || lost ? [] : R.opens(sub, R.key(p.subject, p.topic, p.stage));
       const next = review ? null : R.nextStage(sub, R.key(p.subject, p.topic, p.stage));
       const title = weektext ? 'Luyện bài đọc xong! 📖' : review ? (reward.left ? 'Ôn tập xong! 💪' : 'Sửa hết lỗi rồi! 🏆') : titles[reward.stars];
       const subText = weektext ? `Bé làm đúng ngay ${p.firstTry}/${p.total} bài.` : review
@@ -40,10 +49,13 @@
         h('div.result-title', title),
         h('div.result-sub', subText),
         h('div.result-row',
-          h('span.pill', `${code ? '🧹 Giải gọn' : '✅ Đúng ngay'}: ${p.firstTry}/${p.total}`),
+          game ? [h('span.pill', `👣 ${game.moves} nước`), h('span.pill', `💡 ${game.hints}`), h('span.pill', `↩️ ${game.undos}`)]
+            : h('span.pill', `${code ? '🧹 Giải gọn' : '✅ Đúng ngay'}: ${p.firstTry}/${p.total}`),
           // chặng có xen câu nâng cao: cho bé thấy riêng số câu nâng cao làm đúng (mỗi câu được thêm 1 xu)
           p.advTotal && p.advTotal < p.total ? h('span.pill.lv', `🔥 Câu nâng cao: ${p.advFirstTry}/${p.advTotal}`) : null,
           h('span.pill.js-gain', '🪙 +', h('b', '0'))),
+        opened.length ? h('button.unlock-card', { onclick: () => { App.Sound.play('tap'); App.Router.go('play', { subject: p.subject, topic: opened[0].topic.id, stage: opened[0].stage.id }, { replace: true }); } },
+          h('span.uc-ico', '🐾'), h('span.uc-text', h('b', `Mở trận mới: ${opened[0].stage.name}`), h('small', `Đấu thử với ${st.pet.name} bằng những gì bé vừa học!`)), h('span.uc-go', '⚔️ Đấu')) : null,
         reward.dailyBonus ? h('div.muted', `(có +${reward.dailyBonus} xu thưởng chăm chỉ cho chặng đầu tiên hôm nay 🌞)`) : null,
         h('div', { style: { display: 'flex', alignItems: 'center', gap: '.8rem' } },
           App.UI.pet(st.pet, 4.5),
@@ -53,9 +65,9 @@
             h('button.btn.white', { onclick: () => App.Router.home() }, '🏠 Trang chủ'),
             !weektext && reward.left ? h('button.btn.orange', { onclick: () => App.Router.go('play', { subject: 'review' }, { replace: true }) }, '🔁 Ôn tiếp') : null)
           : h('div.result-actions',
-            h('button.btn.white', { onclick: () => App.Router.go('play', pick(p), { replace: true }) }, '🔁 Chơi lại'),
+            h('button.btn', { class: lost ? 'green' : 'white', onclick: () => App.Router.go('play', pick(p), { replace: true }) }, game ? '🔁 Đấu lại' : '🔁 Chơi lại'),
             h('button.btn.orange', { onclick: () => toMap(p.subject) }, '🗺️ Bản đồ'),
-            next ? h('button.btn.green', { onclick: () => App.Router.go('play', { subject: p.subject, topic: next.topic.id, stage: next.stage.id }, { replace: true }) }, 'Chặng tiếp ▶') : null));
+            next ? h('button.btn', { class: lost ? 'white' : 'green', onclick: () => App.Router.go('play', { subject: p.subject, topic: next.topic.id, stage: next.stage.id }, { replace: true }) }, next.stage.game ? 'Trận tiếp ▶' : game ? 'Bài tiếp ▶' : 'Chặng tiếp ▶') : null));
       return el;
     },
 

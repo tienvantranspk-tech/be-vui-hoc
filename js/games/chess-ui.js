@@ -7,6 +7,7 @@
      tap    – chạm vào một quân cờ (ví dụ "quân nào đang chiếu Vua?")
      ask    – chọn đáp án, có bàn cờ minh họa (hoặc đáp án là hình quân cờ)
      move   – đi một nước để đạt mục tiêu (ăn quân, chiếu, chiếu hết, thoát chiếu…)
+     game   – đấu một ván với thú cưng (js/games/chess-match.js)
    Bàn cờ có hai cách hiển thị: 3D (js/games/chess3d.js, mặc định) và 2D (View2D trong tệp này; dùng khi máy không chạy được 3D
    hoặc khi bé / bố mẹ chọn). Mọi dạng bài chỉ làm việc với Board(), không cần biết đang là 3D hay 2D.
    Không tính vào điểm các môn: kết quả từng kỹ năng ghi riêng ở App.Store.state.chess (Góc phụ huynh › Theo môn › Cờ vua). */
@@ -125,6 +126,7 @@
       },
       // Vua bị chiếu hết thì ngã xuống
       topple(i) { if (pcs[i]) pcs[i].classList.add('fallen'); },
+      party: noop,
       // Đi quân: trượt tới ô mới và nhảy vòng cung (Mã nhảy cao hơn); quân bị ăn văng ra ngoài
       async move(m, next) {
         const pe = pcs[m.from];
@@ -196,7 +198,7 @@
       v.draw(B.pos);
       badges.forEach((b) => { v.badge(b); if (b.done) b.view.got(true); });
       if (B.lifted >= 0) v.lift(B.lifted);
-      if (fallen >= 0) v.topple(fallen);
+      if (fallen >= 0) v.topple(fallen, true);
       v.marks(B.marks);
     }
     const B = {
@@ -222,7 +224,9 @@
       draw(p) { B.pos = p; B.lifted = -1; fallen = -1; if (view) view.draw(p); B.showCheck(); },
       lift(i) { B.lifted = i; if (view) view.lift(i); },
       burst(i, text = '💥') { if (view) view.burst(i, text); },
-      topple(i) { fallen = i; if (view) view.topple(i); },
+      // calm: Vua ngã nhưng không bắn pháo hoa (khi bé thua)
+      topple(i, calm) { fallen = i; if (view) view.topple(i, calm); },
+      party(side) { if (view) view.party(side); },
       async move(m, next) {
         B.pos = next;
         B.last = m.to;
@@ -239,10 +243,10 @@
         if (noCheck || C.kingOf(B.pos, 'w') < 0 || C.kingOf(B.pos, 'b') < 0) return;
         for (const c of ['w', 'b']) if (C.inCheck(B.pos, c)) B.mark(C.kingOf(B.pos, c), 'chk');
       },
-      // Tô đỏ các ô trống quân đen đang canh
-      showDanger() {
+      // Tô đỏ các ô trống quân đen đang canh (mine: cả những ô có quân trắng đang bị nhắm)
+      showDanger(mine) {
         B.clear('danger');
-        for (let i = 0; i < 64; i++) if (!B.pos.b[i] && C.attacked(B.pos, i, 'b')) B.mark(i, 'danger');
+        for (let i = 0; i < 64; i++) if ((!B.pos.b[i] || (mine && C.colorOf(B.pos.b[i]) === 'w')) && C.attacked(B.pos, i, 'b')) B.mark(i, 'danger');
       },
       // Đặt sao / dấu hỏi lên ô
       badge(i, text, cls) {
@@ -749,6 +753,7 @@
       let board = null;
       const ctx = {
         at: -1,
+        pet: petEl,
         board(opts) {
           board = Board(C.parse(q.fen), opts);
           api.left.appendChild(h('div.q-visual', board.wrap));
@@ -796,7 +801,7 @@
       };
     },
     check(q, v) {
-      if (q.mode === 'intro' || q.mode === 'stars') return true;
+      if (q.mode === 'intro' || q.mode === 'stars' || q.mode === 'game') return true;
       if (q.mode === 'reach') return JSON.stringify(v) === JSON.stringify(q.answer.slice().sort());
       if (q.mode === 'tap') return q.answer.includes(v);
       if (q.mode === 'ask') return String(v) === String(q.answer);
@@ -816,4 +821,6 @@
     return { n, ok, skills };
   };
   C.pieceName = pieceName;
+  // Cho js/games/chess-match.js (đấu với thú cưng) dùng chung bàn cờ và cách đi quân
+  C.ui = { MODES, Mover, moveSound, strip };
 })(window.App);

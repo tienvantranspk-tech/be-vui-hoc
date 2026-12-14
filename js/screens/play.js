@@ -18,7 +18,7 @@
   async function askExit() {
     if (!session || session.finished || session.asking) return;
     session.asking = true;
-    const ok = await App.UI.confirm('Dừng chơi à? 🥺', 'Nếu dừng bây giờ, lần sau bé sẽ chơi lại chặng này từ đầu.', 'Dừng chơi', 'Chơi tiếp');
+    const ok = await App.UI.confirm('Dừng chơi à? 🥺', session.keeps ? 'Ván cờ được giữ lại. Lần sau bé chơi tiếp từ chỗ này nhé!' : 'Nếu dừng bây giờ, lần sau bé sẽ chơi lại chặng này từ đầu.', 'Dừng chơi', 'Chơi tiếp');
     if (!session) return;
     session.asking = false;
     if (ok) { session.finished = true; App.Router.back(); }
@@ -40,7 +40,7 @@
       const petMini = App.UI.pet(App.Store.state.pet, 3.4, { grow: false });
       el.appendChild(h('div.play-top',
         h('button.icon-btn', { 'aria-label': 'Dừng chơi', onclick: askExit }, '✖'),
-        h('div.progress', bar),
+        stage.game ? h('div.play-title', `${stage.icon} ${stage.name}`) : h('div.progress', bar),
         combo,
         petMini));
       const body = h('div.play-body');
@@ -58,7 +58,7 @@
       const questions = App.makeQuestions(stage);
       if (!questions.length) { setTimeout(() => App.Router.back(), 0); return el; }
       if (!review) questions.forEach((q) => { q._sid = params.subject; }); // ghi nhớ câu thuộc môn nào
-      session = { finished: false, asking: false };
+      session = { finished: false, asking: false, keeps: !!stage.game }; // keeps: ván cờ đang dở được cất lại
       if (boss) {
         hp = hpMax = Math.max(3, Math.round(questions.length * 0.8));
         setTimeout(() => App.UI.toast(`${boss[0]} ${boss[1]} xuất hiện! ${sub.unit ? 'Giải thật gọn' : 'Trả lời đúng ngay'} để hạ ${boss[1]} nhé!`, 3200), 400);
@@ -75,12 +75,12 @@
       } : null;
       session.engine = App.Engine.start(body, {
         questions, bar, pet: petMini, comboEl: combo, onAnswer,
-        onFinish: ({ total, firstTry, advTotal, advFirstTry, sec }) => {
+        onFinish: ({ total, firstTry, advTotal, advFirstTry, sec, result }) => {
           if (!session) return;
           session.finished = true;
           const reward = review ? App.Rewards.completeReview({ total, firstTry, sec, sid: params.subject })
             : App.Rewards.completeStage({ subject: sub, topic, stage, total, firstTry, advTotal, advFirstTry, sec });
-          App.Router.go('result', { ...params, total, firstTry, advTotal, advFirstTry, reward }, { replace: true });
+          App.Router.go('result', { ...params, total, firstTry, advTotal, advFirstTry, reward, game: result }, { replace: true });
         },
       });
       return el;

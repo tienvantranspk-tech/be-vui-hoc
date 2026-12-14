@@ -19,6 +19,8 @@
       el.appendChild(h('div.topbar',
         h('button.icon-btn', { 'aria-label': 'Quay lại', onclick: () => App.Router.back() }, '⬅️'),
         h('div.title', `${sub.icon} ${sub.world}`),
+        // Sân đấu nằm giữa bản đồ: nút nhảy nhanh tới đó
+        sub.topics.some((t) => t.arena) ? h('button.map-jump', { onclick: () => { App.Sound.play('tap'); const a = el.querySelector('.topic.arena'); if (a) a.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, '🐾 Sân đấu') : null,
         h('span.pill', '⭐ ', h('b', R.totalStars(sid)))));
 
       const scroll = h('div.scroll.map-scroll');
@@ -27,7 +29,7 @@
       sub.topics.forEach((topic) => {
         const playable = topic.stages.filter((s) => R.playable(s) && !s.bonus); // chặng thử thách không tính vào tiến độ
         const done = playable.filter((s) => R.done(R.key(sid, topic.id, s.id))).length;
-        const tEl = h('section.topic');
+        const tEl = h('section.topic', { class: topic.arena ? 'arena' : '' });
 
         if (!playable.length) {
           // Chủ đề chưa làm: chỉ hiện biểu ngữ
@@ -70,6 +72,7 @@
           if (isCurrent && unlocked) cls += ' current';
           if (stage.review) cls += ' review';
           if (stage.bonus) cls += ' bonus';
+          if (stage.game) cls += ' game';
 
           const node = h('button.node', { class: cls, 'aria-label': `${stage.short}: ${stage.name}` }, face);
           node.addEventListener('click', () => openStage(sub, topic, stage, { canPlay, unlocked, stars }));
@@ -124,6 +127,12 @@
       App.UI.toast('🚧 Bài này đang được xây dựng, sắp có rồi!');
       return;
     }
+    if (!unlocked && stage.after) {
+      const [tid, id] = stage.after.split('/'), t = sub.topics.find((x) => x.id === tid), s = t.stages.find((x) => x.id === id);
+      App.Sound.play('wrong');
+      App.UI.toast(`🔒 Bé ${s.game ? 'đấu xong trận' : 'học xong bài'} “${s.name}” (${t.short}) để mở trận này nhé!`, 3200);
+      return;
+    }
     if (!unlocked) {
       App.Sound.play('wrong');
       App.UI.toast(stage.bonus ? '🔒 Bé làm xong các chặng của chủ đề này để mở Thử thách nhé!' : '🔒 Bé hoàn thành chặng trước để mở khóa nhé!');
@@ -132,6 +141,7 @@
     App.Sound.play('pop');
     const count = stage.plan.reduce((s, [, n]) => s + n, 0);
     const lv = App.Store.state.settings.level;
+    const saved = stage.game && App.Chess.Game.saved(stage.id), rec = stage.game && App.Chess.Game.record(stage.id);
     const advanced = (lv === 'tron' || lv === 'nang-cao') && stage.adv && !stage.bonus;
     const body = h('div.stage-sheet',
       h('div.s-ico', stage.icon),
@@ -140,12 +150,15 @@
       h('div.s-stars', stars ? '⭐'.repeat(stars) + '☆'.repeat(3 - stars) : '☆☆☆'),
       stage.bonus ? h('div.s-note', '🧠 Câu hỏi khó, cần suy nghĩ kĩ · Không bắt buộc · Xu thưởng gấp đôi') : null,
       advanced ? h('div.s-note', `🔥 Có xen khoảng ${lv === 'nang-cao' ? '5' : '3'}/10 câu nâng cao (khó hơn sách giáo khoa)`) : null,
-      h('div.modal-body', `${count} ${sub.unit || 'câu hỏi'} · khoảng ${Math.max(3, Math.round(count * (sub.unit ? 1.3 : 0.6)))} phút`));
+      stage.about ? h('div.modal-body', stage.about) : null,
+      rec && rec.n ? h('div.s-note', `🏆 Thắng ${rec.w} · 🤝 Hòa ${rec.d} · 🐾 Thua ${rec.l}`) : null,
+      saved ? h('div.s-note', `💾 Có ván đang dở: bé đã đi ${Math.ceil(saved.moves.length / 2)} nước`) : null,
+      h('div.modal-body', stage.time ? `1 ván · ${stage.time}` : `${count} ${sub.unit || 'câu hỏi'} · khoảng ${Math.max(3, Math.round(count * (sub.unit ? 1.3 : 0.6)))} phút`));
     App.UI.modal({
       body,
       buttons: [
         { label: 'Để sau', value: false, cls: 'white' },
-        { label: stars ? '🔁 Chơi lại' : '▶ Chơi ngay', value: true, cls: 'green' },
+        { label: saved ? '▶ Chơi tiếp' : stage.game ? '⚔️ Vào trận' : stars ? '🔁 Chơi lại' : '▶ Chơi ngay', value: true, cls: 'green' },
       ],
     }).then((ok) => {
       if (ok) App.Router.go('play', { subject: sub.id, topic: topic.id, stage: stage.id });

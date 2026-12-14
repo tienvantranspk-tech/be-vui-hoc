@@ -29,7 +29,9 @@
       // Đảo Lập Trình: cách bé giải từng màn. levels: id màn → { n, tidy, runs, fails, hints, selfFix, t }
       code: { levels: {} },
       // Đảo Cờ Vua: kết quả từng kỹ năng. skills: id kỹ năng → { n: số câu, ok: số câu đúng ngay lần đầu }
-      chess: { skills: {} },
+      // Đấu với thú cưng (mỗi trận một id x1…): games → { n, w (thắng), d (hòa), l (thua), lv (mức của thú cưng), run, hints, undos, best, last, t }
+      //   saved: ván đang dở { kind, lv, fen, moves, hints, undos, t } · guard: kiểu trận → có bật tô đỏ ô bị canh không
+      chess: { skills: {}, games: {}, saved: {}, guard: {} },
       // Bài đọc tuần này do bố mẹ gõ (lấy từ sách của bé): { title, text, at }
       weekText: null,
       streak: { cur: 0, best: 0, last: null },

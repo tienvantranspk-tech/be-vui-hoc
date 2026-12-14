@@ -260,13 +260,23 @@
           chip(LV[t.level][0], LV[t.level][1]))))),
     ];
   }
-  // Đảo Cờ Vua: kết quả từng kỹ năng (đúng ngay lần đầu), tiến độ từng thế giới
+  // Đảo Cờ Vua: kết quả từng kỹ năng (đúng ngay lần đầu), các ván đấu với thú cưng, tiến độ từng thế giới
   function viewChess() {
     const Rp = P();
     const c = App.Chess.summary();
     const LV = { chac: ['Chắc', 'good'], dang: ['Đang học', 'ok'], chua: ['Chưa học', 'none'] };
     const topics = Rp.topics('chess').filter((t) => t.total);
-    const lessons = topics.reduce((s, t) => s + t.done, 0), allLessons = topics.reduce((s, t) => s + t.total, 0);
+    const learn = topics.filter((t) => !t.topic.arena);
+    const lessons = learn.reduce((s, t) => s + t.done, 0), allLessons = learn.reduce((s, t) => s + t.total, 0);
+    const games = topics.filter((t) => t.topic.arena).flatMap((t) => t.topic.stages).map((s) => ({ s, r: App.Chess.Game.record(s.id) })).filter((x) => x.r && x.r.n);
+    const played = games.reduce((s, x) => s + x.r.n, 0), won = games.reduce((s, x) => s + x.r.w, 0);
+    const per = (a, n) => String(Math.round((a / n) * 10) / 10).replace('.', ',');
+    const gameNote = () => {
+      const hard = games.filter((x) => x.r.n >= 3 && x.r.w / x.r.n < 0.25)[0], lean = games.filter((x) => x.r.n >= 3 && x.r.hints / x.r.n >= 3)[0];
+      if (hard) return `"${hard.s.name}" còn khó với bé (thắng ${hard.r.w}/${hard.r.n} ván). Bố mẹ ngồi cạnh và hỏi "quân nào đang bị nhắm?" trước mỗi nước sẽ giúp bé nhiều.`;
+      if (lean) return `Bé hay bấm Gợi ý ở "${lean.s.name}". Bố mẹ thử rủ bé tự đoán trước rồi mới bấm xem gợi ý.`;
+      return 'Bé thắng thì thú cưng chơi giỏi lên một chút, thua hai ván liền thì nhẹ tay lại. Thua không bị trừ gì.';
+    };
     const rows = Object.entries(App.Chess.SKILLS).map(([id, name]) => ({ id, name, ...(c.skills[id] || { n: 0, ok: 0 }) })).filter((s) => s.n);
     rows.forEach((s) => { s.p = Rp.pct(s.ok, s.n); });
     const notes = [];
@@ -283,15 +293,20 @@
           tile(`${lessons}/${allLessons}`, 'bài đã học'),
           tile(c.n, 'câu đã làm'),
           tile(c.n ? Rp.pct(c.ok, c.n) + '%' : '–', 'đúng ngay lần đầu'),
-          tile(rows.length, 'kỹ năng đã gặp')),
+          tile(played ? `${won}/${played}` : '–', 'ván thắng thú cưng')),
         notes.map((t) => h('p.ab-note', t)),
         h('p.muted', { style: { marginTop: '.4rem' } }, 'Không tính vào điểm các môn. Mỗi bài học ngắn: giới thiệu rồi luyện ngay; bài "ăn sao" được 3 sao khi đi ít nước nhất và không để quân bị ăn.')),
       wide('🎯 Kỹ năng',
         rows.length ? rows.map((s) => h('div.p-row', h('div.lbl', s.name, h('small', `${s.n} câu · đúng ngay ${s.p}%`)), bar(s.p, Rp.color(s.p, 'cb'))))
           : empty('Chưa có dữ liệu.')),
+      wide('🐾 Đấu với thú cưng',
+        games.length ? games.map(({ s, r }) => h('div.p-row',
+          h('div.lbl', `${s.icon} ${s.name}`, h('small', `${r.n} ván · thắng ${r.w}, hòa ${r.d}, thua ${r.l} · mỗi ván ${per(r.hints, r.n)} gợi ý, ${per(r.undos, r.n)} lần đi lại${r.best ? ` · thắng nhanh nhất ${r.best} nước` : ''}`)),
+          bar(Rp.pct(r.w, r.n), 'var(--chess)'))) : empty('Bé chưa đấu ván nào. Trận đầu tiên (Tốt đấu Tốt) mở sau bài "Tốt tiến lên".'),
+        games.length ? h('p.ab-note', gameNote()) : null),
       wide('🗂️ Các thế giới',
         h('div.topic-grid', topics.map((t) => h('div.topic-row',
-          h('div.lbl', `${t.topic.icon} ${t.topic.short}: ${t.topic.name}`, h('small', `${t.topic.idea} · ${t.done}/${t.total} bài`)),
+          h('div.lbl', `${t.topic.icon} ${t.topic.short}: ${t.topic.name}`, h('small', `${t.topic.idea} · ${t.done}/${t.total} ${t.topic.arena ? 'trận' : 'bài'}`)),
           bar((t.done / t.total) * 100, 'var(--chess)'),
           chip(LV[t.level][0], LV[t.level][1]))))),
     ];

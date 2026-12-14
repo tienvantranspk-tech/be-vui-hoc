@@ -1,7 +1,7 @@
 /* Đảo Cờ Vua: học cờ theo kiểu "mỗi bài vài phút": giới thiệu ngắn → luyện ngay → báo đúng/sai tức thì.
    Mỗi chặng là một bài học khoảng 8 câu. Câu hỏi được tạo ngẫu nhiên mỗi lần chơi (thế cờ khác nhau),
    mọi thế cờ đều được bộ luật trong js/games/chess-core.js kiểm tra: có lời giải, số nước ít nhất, đáp án đúng.
-   Thế giới 1: Làm quen quân cờ · Thế giới 2: Ăn quân và chiếu tướng · các thế giới sau: sắp có.
+   Thế giới 1: Làm quen quân cờ · Thế giới 2: Ăn quân và chiếu tướng · Sân đấu: đấu với thú cưng · các thế giới sau: sắp có.
    Không tính vào điểm các môn; Góc phụ huynh › Theo môn › Cờ vua cho biết kết quả từng kỹ năng. */
 (function (App) {
   'use strict';
@@ -513,6 +513,28 @@
       () => genCheck(U.pick(['r', 'b', 'n', 'q'])), rnd(() => genEscape('king'), () => genEscape('capture'), () => genEscape('block')), askIsMate, () => genMate(), () => genMate()], { review: true }),
   ];
 
+  // ===== Sân đấu: mỗi trận là một ván với thú cưng (luật: js/games/chess-rules.js) =====
+  // after: bài học xong thì trận mở · lvs: khoảng mức của thú cưng (thắng thì mức tăng dần trong khoảng này)
+  const match = (id, short, name, icon, kind, after, lvs, prompt, about, time) => ({
+    id, short, name, icon, after, about, time, game: true,
+    plan: [[null, 1]],
+    make() { return [Q('game', 'chess.game', prompt.replace('{pet}', App.Store.state.pet.name), { kind, gid: id, lvs, noFb: true })]; },
+  });
+  const ARENA = [
+    match('x1', 'Trận 1', 'Tốt đấu Tốt', '♟️', 'pawns', 't1/s7', [1, 3], 'Ai đưa được một Tốt tới hàng cuối trước thì thắng!',
+      'Chỉ có các quân Tốt. Đưa một Tốt tới hàng cuối trước, hoặc ăn hết Tốt của thú cưng, là thắng.', 'khoảng 3 phút'),
+    match('x2', 'Trận 2', 'Trận ăn quân', '⚔️', 'fight', 't2/s3', [1, 3], 'Ăn quân của {pet}, đừng để bị ăn lại. Sau 15 lượt, ai nhiều điểm hơn thì thắng!',
+      'Mỗi bên vài quân, không có Vua. Sau 15 lượt, ai ăn được nhiều điểm hơn thì thắng.', 'khoảng 5 phút'),
+    match('x3', 'Trận 3', 'Hậu và Vua đấu với Vua', '👸', 'mate', 't2/s6', [1, 3], 'Dùng Hậu và Vua trắng dồn Vua đen vào góc rồi chiếu hết!',
+      'Dồn Vua đen vào góc rồi chiếu hết trong 30 nước. Nhớ đừng để mất Hậu!', 'khoảng 4 phút'),
+    match('x4', 'Ván lớn 1', 'Ván cờ đầu tiên', '🐣', 'full', 't2/s7', [1, 1], 'Ván cờ thật: chiếu hết Vua đen là thắng!',
+      'Ván cờ đầy đủ. Thú cưng mới học chơi nên đi còn ngây thơ lắm.', 'khoảng 10–20 phút'),
+    match('x5', 'Ván lớn 2', 'Thú cưng biết ăn quân', '🦊', 'full', 't5/x4', [1.5, 2], 'Cẩn thận nhé, {pet} biết ăn quân rồi! Chiếu hết Vua đen là thắng.',
+      'Ván cờ đầy đủ. Thú cưng thấy quân nào hở là ăn ngay.', 'khoảng 10–20 phút'),
+    match('x6', 'Ván lớn 3', 'Thú cưng biết tính trước', '🦉', 'full', 't5/x5', [2.5, 3], '{pet} biết tính trước vài nước rồi. Bé nghĩ thật kĩ nhé!',
+      'Ván cờ đầy đủ. Thú cưng biết tính trước vài nước: thử thách khó nhất đảo!', 'khoảng 15–30 phút'),
+  ];
+
   const soon = (n) => Array.from({ length: n }, (_, i) => ({ id: 'x' + (i + 1), short: `Bài ${i + 1}`, name: 'Sắp có', icon: '🚧' }));
 
   App.Curriculum = App.Curriculum || {};
@@ -526,9 +548,9 @@
     topics: [
       { id: 't1', short: 'Thế giới 1', name: 'Làm quen quân cờ', icon: '♟️', idea: 'Tên quân và cách đi của từng quân.', stages: W1 },
       { id: 't2', short: 'Thế giới 2', name: 'Ăn quân và chiếu tướng', icon: '⚔️', idea: 'Ăn quân, giá trị quân, chiếu, thoát chiếu, chiếu hết.', stages: W2 },
+      { id: 't5', short: 'Sân đấu', name: 'Đấu với thú cưng', icon: '🐾', idea: 'Trận nhỏ mở dần theo bài đã học, rồi tới ván cờ đầy đủ.', arena: true, stages: ARENA },
       { id: 't3', short: 'Thế giới 3', name: 'Luật đặc biệt', icon: '✨', stages: soon(4) },
       { id: 't4', short: 'Thế giới 4', name: 'Đòn chiến thuật', icon: '🎯', stages: soon(4) },
-      { id: 't5', short: 'Thế giới 5', name: 'Đấu với thú cưng', icon: '🐾', stages: soon(3) },
     ],
   };
   // Dùng khi kiểm thử

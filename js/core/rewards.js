@@ -22,22 +22,27 @@
   };
   R.done = (key) => !!S().progress[key];
   R.starsOf = (key) => (S().progress[key] ? S().progress[key].stars : 0);
+  // Chặng có "after" (trận đấu cờ): mở theo đúng bài đã học ('t1/s7'), không theo thứ tự trên bản đồ, và không chặn chặng khác.
   R.isUnlocked = (subject, key) => {
     if (S().settings.unlockAll || R.done(key)) return true; // chặng đã qua thì luôn chơi lại được (kể cả khi có chặng mới chèn vào trước)
     const list = R.stages(subject, { all: true });
     const i = list.findIndex((x) => x.key === key);
     if (i < 0) return false;
+    if (list[i].stage.after) return R.done(`${subject.id}/${list[i].stage.after}`);
     // mở khi chặng chính (không phải thử thách) đứng ngay trước đã xong
-    for (let j = i - 1; j >= 0; j--) if (!list[j].stage.bonus) return R.done(list[j].key);
+    for (let j = i - 1; j >= 0; j--) if (!list[j].stage.bonus && !list[j].stage.after) return R.done(list[j].key);
     return true;
   };
+  // Các trận vừa mở sau khi xong chặng này mà bé chưa chơi
+  R.opens = (subject, key) => R.stages(subject).filter((x) => x.stage.after && `${subject.id}/${x.stage.after}` === key && !R.done(x.key));
   // Chặng hiện tại: chặng chưa qua đầu tiên sau chặng xa nhất bé đã qua
   // (chặng mới thêm vào phía trước – như chặng Luyện tập – không kéo bé lùi lại)
   R.currentKey = (subject) => {
-    const list = R.stages(subject);
+    const all = R.stages(subject), list = all.filter((x) => !x.stage.after);
     let last = -1;
     list.forEach((s, i) => { if (R.done(s.key)) last = i; });
-    const x = list.slice(last + 1).find((s) => !R.done(s.key)) || list.find((s) => !R.done(s.key));
+    // học hết bài rồi thì tới các trận đấu đã mở
+    const x = list.slice(last + 1).find((s) => !R.done(s.key)) || list.find((s) => !R.done(s.key)) || all.find((s) => !R.done(s.key) && R.isUnlocked(subject, s.key));
     return x ? x.key : null;
   };
   // Chặng tiếp theo: gợi ý cả chặng thử thách nếu bé chưa chơi
@@ -45,8 +50,11 @@
     const list = R.stages(subject, { all: true });
     const i = list.findIndex((x) => x.key === key);
     if (i < 0) return null;
-    for (let j = i + 1; j < list.length; j++) if (!list[j].stage.bonus || !R.done(list[j].key)) return list[j];
-    return null;
+    const next = (x) => (x.stage.after ? !R.done(x.key) && R.isUnlocked(subject, x.key) : !x.stage.bonus || !R.done(x.key));
+    for (let j = i + 1; j < list.length; j++) if (next(list[j])) return list[j];
+    // vừa đấu xong trận cuối: quay lại bài đang học dở (nếu có)
+    const cur = list[i].stage.after && R.currentKey(subject);
+    return (cur && cur !== key && list.find((x) => x.key === cur)) || null;
   };
   R.totalStars = (subjectId) => {
     let t = 0;

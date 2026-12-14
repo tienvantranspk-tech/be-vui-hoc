@@ -262,8 +262,10 @@
         busy = true;
         const q = qs[i];
         if (firstTryOk) { firstTry++; combo++; if (q.lv === 'nc') advFirstTry++; } else combo = 0;
+        if (q.points) firstTry += q.points.ok - (firstTryOk ? 1 : 0); // ván cờ: thắng 3/3, hòa 2/3, thua 1/3 điểm
         updateCombo();
         App.Rewards.recordAnswer(q, firstTryOk);
+        if (q.noFb) { next(); return; } // ván cờ đã tự báo kết quả trên bàn
         fillSlot(q);
         App.Sound.play('correct');
         App.UI.petAnim(opts.pet, 'jump');
@@ -325,7 +327,8 @@
           if (ctrl && ctrl.destroy) ctrl.destroy();
           const advTotal = qs.filter((x) => x.lv === 'nc').length;
           const sec = Math.min(3600, Math.round((Date.now() - startedAt) / 1000)); // thời gian làm cả chặng
-          setTimeout(() => opts.onFinish({ total: qs.length, firstTry, advTotal, advFirstTry, sec }), 350);
+          const total = qs.reduce((s, x) => s + (x.points ? x.points.n : 1), 0);
+          setTimeout(() => opts.onFinish({ total, firstTry, advTotal, advFirstTry, sec, result: qs[qs.length - 1].result }), 350);
         } else {
           setTimeout(show, 120);
         }

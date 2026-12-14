@@ -325,6 +325,7 @@
   // ===== Màu từng ô theo dấu trên bàn =====
   // f: nền [r, g, b, đậm] · b: viền · radial: loang từ giữa · dash: viền nét đứt chạy quanh · pulse: nhấp nháy
   const LOOK = {
+    went: { f: [90, 190, 255, 0.5], b: [40, 130, 220, 0.75] },
     danger: { f: [255, 50, 50, 0.78], radial: 1 },
     cand: { f: [255, 255, 255, 0.30], b: [36, 66, 150, 1], dash: 1 },
     hl: { f: [255, 205, 20, 0.72], b: [255, 150, 0, 1] },
@@ -610,7 +611,7 @@
         FX.firework(x, 1.6, z);
       },
       // Vua bị chiếu hết: lảo đảo rồi ngã lăn ra, sao bay quanh đầu
-      topple(i) {
+      topple(i, quiet) {
         const p = pcs[i];
         if (!p || p.fallen) return;
         const run = ++p.run, s = p.x > 0 ? 1 : -1;
@@ -624,6 +625,7 @@
             App.Sound.play('thud');
             shake(0.06); FX.dust(p.x + s * 0.6, p.z, 14);
             dizzy = { p, s, t: 0 };
+            if (quiet) return;
             V.party(p.side === 'w' ? 'b' : 'w');
             [0, 0.35, 0.7].forEach((d, k) => tween(0.01, () => {}, { delay: d }).then(() => { if (S.view === V) { FX.firework(R(-3, 3), R(2, 3.2), R(-3, 1)); App.Sound.play('boom'); } }));
           });

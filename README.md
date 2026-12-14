@@ -51,7 +51,8 @@ Muốn chuyển sang máy khác thì dùng **Sao lưu dữ liệu** trong Góc p
 - [ ] **Đảo Lập Trình, phần tiếp:** Thế giới 3 Quay hướng · Thế giới 4 Vòng lặp · Thế giới 5 Bút vẽ.
 - [x] **Đảo Cờ Vua, bản đầu** (tháng 11/2026) – Thế giới 1–2, 15 bài học, xem mục [Đảo Cờ Vua](#đảo-cờ-vua).
 - [x] **Đảo Cờ Vua 3D** (tháng 12/2026) – bàn cờ, quân cờ và hòn đảo 3D, hoạt cảnh riêng cho từng quân.
-- [ ] **Đảo Cờ Vua, phần tiếp:** Thế giới 3 Luật đặc biệt (nhập thành, phong cấp, bắt tốt qua đường, hòa cờ) · Thế giới 4 Đòn chiến thuật · Thế giới 5 Đấu với thú cưng.
+- [x] **Đảo Cờ Vua, Sân đấu** (tháng 12/2026) – 6 trận đấu với thú cưng: ba trận nhỏ và ba ván cờ đầy đủ.
+- [ ] **Đảo Cờ Vua, phần tiếp:** Thế giới 3 Luật đặc biệt (nhập thành, phong cấp, bắt tốt qua đường, hòa cờ) · Thế giới 4 Đòn chiến thuật.
 
 ## Đảo Lập Trình
 
@@ -70,6 +71,15 @@ thú cưng của bé đứng cạnh bàn cờ nói lời dẫn và giải thích
 - **Thế giới 1 – Làm quen quân cờ (8 bài):** tên các quân, bàn cờ lúc bắt đầu, cách đi của Xe, Tượng, Hậu, Vua, Mã, Tốt (đi 2 ô nước đầu, ăn chéo, phong Hậu), bài ôn tập có trùm cuối.
 - **Thế giới 2 – Ăn quân và chiếu tướng (7 bài):** ăn quân, giá trị quân (Tốt 1 · Mã 3 · Tượng 3 · Xe 5 · Hậu 9), tránh ô quân đen đang canh,
   ăn mà không bị ăn lại, chiếu tướng, ba cách thoát chiếu (chạy, ăn, chặn), chiếu hết sau một nước.
+- **Sân đấu – Đấu với thú cưng (6 trận):** bé cầm quân trắng, thú cưng cầm quân đen. Trận mở theo bài đã học, không chặn các bài khác.
+  - *Tốt đấu Tốt* (sau bài "Tốt tiến lên"): ai đưa được một Tốt tới hàng cuối trước thì thắng.
+  - *Trận ăn quân* (sau bài "Đừng để bị ăn"): mỗi bên vài quân, sau 15 lượt ai ăn được nhiều điểm hơn thì thắng.
+  - *Hậu và Vua đấu với Vua* (sau bài "Chiếu hết"): chiếu hết trong 30 nước.
+  - *Ba ván cờ đầy đủ* (sau khi xong Thế giới 2): thú cưng đi ngây thơ → biết ăn quân → biết tính trước.
+  - Trong ván có 💡 gợi ý (có hạn mỗi ván: chạm lần một chỉ ra quân nào, lần hai chỉ ra ô nào), ↩️ đi lại (không giới hạn), 🛡️ tô đỏ ô đang bị canh;
+    thú cưng nhắc khi bé sắp mất quân quý. Nước nhập thành, bắt Tốt qua đường được giải thích đúng lúc gặp.
+  - Thắng 3 sao, hòa 2 sao, thua 1 sao, không bị trừ gì. Cuối ván app bày lại **nước đi hay nhất của bé**.
+  - Bé thắng thì thú cưng giỏi lên một chút, thua hai ván liền thì nhẹ tay lại. Ván đang dở được giữ, lần sau chơi tiếp.
 - **Các dạng bài:** thẻ giới thiệu và bàn cờ cho bé đi thử · **ăn sao** (một quân đi nhiều nước nhặt hết ⭐; 3 sao khi đi ít nước nhất) ·
   chạm các ô ❓ quân đi tới được · chạm vào quân cờ · chọn đáp án · **đi một nước** để ăn quân, chiếu, thoát chiếu, chiếu hết.
 - **Bàn cờ 3D:** quân cờ, bàn gỗ và hòn đảo đều là hình khối thật. Nút 🎥 trong bài học đổi giữa **3D → nhìn từ trên cao → 2D**
@@ -78,8 +88,9 @@ thú cưng của bé đứng cạnh bàn cờ nói lời dẫn và giải thích
   Vua run khi bị chiếu, ngã khi bị chiếu hết; Tốt hóa Hậu có pháo hoa. Chạm vào quân cờ, cây, thuyền để xem chúng phản ứng.
   Máy bật "Giảm chuyển động" thì app bớt hoạt cảnh.
 - **Bài mới mỗi lần chơi:** thế cờ được tạo ngẫu nhiên, và luật cờ trong `js/games/chess-core.js` kiểm tra từng thế: có lời giải, số nước ít nhất, đáp án đúng.
-- **Không tính vào điểm các môn.** Góc phụ huynh › Theo môn › Cờ vua cho biết số bài đã học, tỉ lệ đúng ngay và từng kỹ năng.
+- **Không tính vào điểm các môn.** Góc phụ huynh › Theo môn › Cờ vua cho biết số bài đã học, tỉ lệ đúng ngay, từng kỹ năng, và các ván đấu (thắng – hòa – thua, số gợi ý, số lần đi lại).
 - **Sửa nội dung:** `js/subjects/covua.js` (danh sách bài, cách tạo từng dạng câu). Bàn cờ và các dạng bài: `js/games/chess-ui.js`.
+  Đấu với thú cưng: `chess-rules.js` (bày quân, luật từng trận, lời gợi ý), `chess-bot.js` (cách thú cưng chọn nước đi, chạy trong Worker), `chess-match.js` (màn chơi).
   Phần 3D: `chess3d-mesh.js` (dựng khối quân cờ, cây, thuyền), `chess3d-gl.js` (vẽ bằng WebGL2: ánh sáng, bóng đổ, mặt biển),
   `chess3d.js` (máy quay, hoạt cảnh, chạm và kéo quân). Không dùng thư viện ngoài, mọi hình khối và hình SVG do app tự tạo.
 - **Máy yếu:** app tự giảm chất lượng hình khi vẽ không kịp; máy không có WebGL2 thì tự dùng bàn cờ 2D.
