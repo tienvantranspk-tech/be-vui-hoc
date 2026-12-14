@@ -50,6 +50,7 @@ Muốn chuyển sang máy khác thì dùng **Sao lưu dữ liệu** trong Góc p
 - [x] **Đảo Lập Trình, bản đầu** (tháng 11/2026) – Thế giới 1–2, 30 màn, xem mục [Đảo Lập Trình](#đảo-lập-trình).
 - [ ] **Đảo Lập Trình, phần tiếp:** Thế giới 3 Quay hướng · Thế giới 4 Vòng lặp · Thế giới 5 Bút vẽ.
 - [x] **Đảo Cờ Vua, bản đầu** (tháng 11/2026) – Thế giới 1–2, 15 bài học, xem mục [Đảo Cờ Vua](#đảo-cờ-vua).
+- [x] **Đảo Cờ Vua 3D** (tháng 12/2026) – bàn cờ, quân cờ và hòn đảo 3D, hoạt cảnh riêng cho từng quân.
 - [ ] **Đảo Cờ Vua, phần tiếp:** Thế giới 3 Luật đặc biệt (nhập thành, phong cấp, bắt tốt qua đường, hòa cờ) · Thế giới 4 Đòn chiến thuật · Thế giới 5 Đấu với thú cưng.
 
 ## Đảo Lập Trình
@@ -71,10 +72,17 @@ thú cưng của bé đứng cạnh bàn cờ nói lời dẫn và giải thích
   ăn mà không bị ăn lại, chiếu tướng, ba cách thoát chiếu (chạy, ăn, chặn), chiếu hết sau một nước.
 - **Các dạng bài:** thẻ giới thiệu và bàn cờ cho bé đi thử · **ăn sao** (một quân đi nhiều nước nhặt hết ⭐; 3 sao khi đi ít nước nhất) ·
   chạm các ô ❓ quân đi tới được · chạm vào quân cờ · chọn đáp án · **đi một nước** để ăn quân, chiếu, thoát chiếu, chiếu hết.
+- **Bàn cờ 3D:** quân cờ, bàn gỗ và hòn đảo đều là hình khối thật. Nút 🎥 trong bài học đổi giữa **3D → nhìn từ trên cao → 2D**
+  (bố mẹ cũng chọn được ở Góc phụ huynh › Cài đặt). Vuốt ngoài quân cờ để xoay bàn, bấm 🎯 để về góc nhìn ban đầu.
+- **Hoạt cảnh:** mỗi quân có kiểu đi và trò nghịch riêng (Mã phi qua đầu quân khác, Xe lao thẳng…); quân bị ăn văng xuống biển rồi nổi bập bềnh;
+  Vua run khi bị chiếu, ngã khi bị chiếu hết; Tốt hóa Hậu có pháo hoa. Chạm vào quân cờ, cây, thuyền để xem chúng phản ứng.
+  Máy bật "Giảm chuyển động" thì app bớt hoạt cảnh.
 - **Bài mới mỗi lần chơi:** thế cờ được tạo ngẫu nhiên, và luật cờ trong `js/games/chess-core.js` kiểm tra từng thế: có lời giải, số nước ít nhất, đáp án đúng.
 - **Không tính vào điểm các môn.** Góc phụ huynh › Theo môn › Cờ vua cho biết số bài đã học, tỉ lệ đúng ngay và từng kỹ năng.
 - **Sửa nội dung:** `js/subjects/covua.js` (danh sách bài, cách tạo từng dạng câu). Bàn cờ và các dạng bài: `js/games/chess-ui.js`.
-  Hình quân cờ do app tự vẽ (SVG), không dùng hình của trang web hay ứng dụng khác.
+  Phần 3D: `chess3d-mesh.js` (dựng khối quân cờ, cây, thuyền), `chess3d-gl.js` (vẽ bằng WebGL2: ánh sáng, bóng đổ, mặt biển),
+  `chess3d.js` (máy quay, hoạt cảnh, chạm và kéo quân). Không dùng thư viện ngoài, mọi hình khối và hình SVG do app tự tạo.
+- **Máy yếu:** app tự giảm chất lượng hình khi vẽ không kịp; máy không có WebGL2 thì tự dùng bàn cờ 2D.
 
 ## Các dạng bài
 

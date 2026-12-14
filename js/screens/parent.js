@@ -516,7 +516,7 @@
   // ================= ⚙️ Cài đặt =================
   function viewSettings() {
     const st = App.Store.state;
-    const cards = [levelCard(), goalCard(), schoolWeekCard(), limitCard(), weekTextCard()];
+    const cards = [levelCard(), goalCard(), schoolWeekCard(), limitCard(), weekTextCard(), boardCard()];
     const all = st.mistakes.slice(0, 6);
     cards.push(card(`📝 Câu sai đang chờ ôn${st.mistakes.length ? ` (${R.mistakeCount()} câu)` : ''}`,
       all.length ? all.map((m) => { const row = mistakeRow(m); row.firstChild.prepend(P().icon(m.sid) + ' '); return row; }) : empty('Chưa có câu sai nào. Giỏi quá! 🎉'),
@@ -652,6 +652,25 @@
         lim ? h('div.p-actions', h('button.btn.small.orange', {
           onclick: () => { R.addExtraTime(15); App.Sound.play('coin'); App.UI.toast('✅ Đã cho bé thêm 15 phút hôm nay'); draw(); },
         }, '➕ Cho thêm 15 phút hôm nay')) : null,
+      ];
+    });
+  }
+
+  // ---- Bàn cờ của Đảo Cờ Vua ----
+  function boardCard() {
+    const st = App.Store.state, C = App.Chess;
+    const NOTE = {
+      '3d': 'Bàn cờ 3D trên hòn đảo nhỏ, các quân cờ biết nhún nhảy. Vuốt ngoài quân cờ để xoay bàn, bấm 🎯 để về góc nhìn ban đầu.',
+      top: 'Vẫn là bàn cờ 3D nhưng nhìn từ trên cao: thấy rõ từng ô, hợp với bé mới học.',
+      '2d': 'Bàn cờ phẳng như trong sách cờ: nhẹ máy và đỡ tốn pin nhất.',
+    };
+    return liveCard((draw) => {
+      const now = C.viewMode();
+      return [
+        h('h3', '♟️ Bàn cờ vua'),
+        C.can3D() ? chips(C.VIEWS.map(([id, , name]) => [id, name]), now, (id) => { st.settings.chessView = id; App.Store.save(); draw(); }) : null,
+        h('p.muted', { style: { marginTop: '.6rem' } }, C.can3D() ? NOTE[now] : 'Máy này không vẽ được hình 3D nên app dùng bàn cờ phẳng. Bài học vẫn đầy đủ.'),
+        C.can3D() ? h('p.muted', { style: { marginTop: '.4rem' } }, 'Trong bài học, bé cũng đổi được bằng nút 🎥 ở góc trên bên phải.') : null,
       ];
     });
   }

@@ -441,7 +441,7 @@
       const sols = C.solutions(fen, 'mate');
       if (sols.length < 1 || sols.length > 2) return null;
       const m = sols[0];
-      return Q('move', 'chess.mate', 'Đi một nước chiếu hết Vua đen!', { fen, goal: 'mate', answerLabel: `${N[C.typeOf(m.piece)]} đi tới ô ${C.nameOf(m.to)}`, mateMove: C.uci(m) });
+      return Q('move', 'chess.mate', 'Đi một nước chiếu hết Vua đen!', { fen, goal: 'mate', answerLabel: `${N[C.typeOf(m.piece)]} đi tới ô ${C.nameOf(m.to)}`, mateMove: C.uci(m), hold: 3400 });
     });
   }
   const introMate = () => Q('intro', 'chess.intro', 'Chiếu hết là khi Vua bị chiếu mà không còn cách nào thoát. Ai chiếu hết đối phương là thắng!', {

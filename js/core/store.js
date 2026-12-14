@@ -36,8 +36,9 @@
       // dailyLimit: số phút được học mỗi ngày (0 = không giới hạn)
       // level: 'co-ban' (chỉ câu theo sách giáo khoa) | 'tron' (xen khoảng 3/10 câu nâng cao) | 'nang-cao' (xen khoảng 5/10)
       // goalDays, goalMin: mục tiêu mỗi tuần học mấy ngày, mỗi ngày mấy phút · weekShift: chỉnh lệch tuần học so với lịch ước tính
+      // chessView: bàn cờ ở Đảo Cờ Vua – '3d' (nhìn nghiêng) | 'top' (3D nhìn từ trên cao) | '2d'
       // parentTasks: có xen nhiệm vụ cùng bố mẹ (ghi âm đọc bài, viết vào vở) vào các bài Tiếng Việt hay không
-      settings: { sound: true, voice: true, autoRead: false, unlockAll: false, dailyLimit: 0, level: 'tron', goalDays: 5, goalMin: 20, weekShift: 0, parentTasks: true },
+      settings: { sound: true, voice: true, autoRead: false, unlockAll: false, dailyLimit: 0, level: 'tron', goalDays: 5, goalMin: 20, weekShift: 0, parentTasks: true, chessView: '3d' },
     };
   }
   // Nâng cấp dữ liệu cũ: bản 1 mặc định "chỉ cơ bản" → bản 2 mặc định trộn câu cơ bản với câu nâng cao

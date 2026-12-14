@@ -7,6 +7,8 @@
      tap    – chạm vào một quân cờ (ví dụ "quân nào đang chiếu Vua?")
      ask    – chọn đáp án, có bàn cờ minh họa (hoặc đáp án là hình quân cờ)
      move   – đi một nước để đạt mục tiêu (ăn quân, chiếu, chiếu hết, thoát chiếu…)
+   Bàn cờ có hai cách hiển thị: 3D (js/games/chess3d.js, mặc định) và 2D (View2D trong tệp này; dùng khi máy không chạy được 3D
+   hoặc khi bé / bố mẹ chọn). Mọi dạng bài chỉ làm việc với Board(), không cần biết đang là 3D hay 2D.
    Không tính vào điểm các môn: kết quả từng kỹ năng ghi riêng ở App.Store.state.chess (Góc phụ huynh › Theo môn › Cờ vua). */
 (function (App) {
   'use strict';
@@ -66,42 +68,56 @@
   const pieceEl = (p) => { const el = h('div.ch-pc', { dataset: { t: C.typeOf(p) } }); el.innerHTML = C.svg(p); return el; };
   const pieceName = (p) => `${C.NAME[C.typeOf(p)]} ${C.colorOf(p) === 'w' ? 'trắng' : 'đen'}`;
 
-  // ===== Bàn cờ: ô, quân (lớp riêng để trượt mượt), dấu trên ô =====
-  // noCheck: không tô đỏ Vua bị chiếu (câu hỏi "Vua có đang bị chiếu không?")
-  function Board(pos, { noCheck = false } = {}) {
-    const el = h('div.ch-board');
-    const sqs = [];
-    for (let i = 0; i < 64; i++) {
-      const x = i & 7, y = i >> 3;
-      const s = h('div.ch-sq', { class: (x + y) % 2 ? 'dk' : 'lt' });
-      if (x === 0) s.appendChild(h('span.ch-rk', String(8 - y)));
-      if (y === 7) s.appendChild(h('span.ch-fl', 'abcdefgh'[x]));
-      sqs.push(s);
-      el.appendChild(s);
-    }
+  // ===== Cách hiển thị: '3d' (nhìn nghiêng), 'top' (3D nhìn từ trên cao), '2d' =====
+  const VIEWS = [['3d', '3D', 'Bàn cờ 3D'], ['top', 'Trên', 'Nhìn từ trên cao'], ['2d', '2D', 'Bàn cờ phẳng']];
+  const can3D = () => !!App.Chess3D && App.Chess3D.supported();
+  C.VIEWS = VIEWS;
+  C.can3D = can3D;
+  C.viewMode = () => {
+    const m = App.Store.state.settings.chessView || '3d';
+    return m !== '2d' && can3D() ? m : '2d';
+  };
+
+  // ===== Bàn cờ 2D: ô, quân (lớp riêng để trượt mượt), dấu trên ô =====
+  function View2D(B, host) {
+    const sqs = [], base = [];
     const layer = h('div.ch-layer');
     const top = h('div.ch-top'); // sao, dấu ❓: nằm trên quân cờ để không bị che
-    el.append(layer, top);
     let pcs = {};
+    let dragEl = null;
     const place = (pe, i) => { pe.style.setProperty('--x', i & 7); pe.style.setProperty('--y', i >> 3); };
-    const B = {
-      el, sqs,
-      pos,
-      draw(p) {
-        B.pos = p;
+    const sqAt = (e) => {
+      const r = host.getBoundingClientRect();
+      const x = Math.floor(((e.clientX - r.left) / r.width) * 8), y = Math.floor(((e.clientY - r.top) / r.height) * 8);
+      return x >= 0 && x < 8 && y >= 0 && y < 8 ? y * 8 + x : -1;
+    };
+    const V = {
+      kind: '2d',
+      mount() {
+        for (let i = 0; i < 64; i++) {
+          const x = i & 7, y = i >> 3;
+          base.push('ch-sq ' + ((x + y) % 2 ? 'dk' : 'lt'));
+          const s = h('div', { class: base[i] });
+          if (x === 0) s.appendChild(h('span.ch-rk', String(8 - y)));
+          if (y === 7) s.appendChild(h('span.ch-fl', 'abcdefgh'[x]));
+          sqs.push(s);
+          host.appendChild(s);
+        }
+        host.append(layer, top);
+      },
+      unmount() { sqs.forEach((s) => s.remove()); layer.remove(); top.remove(); },
+      draw(pos) {
         layer.innerHTML = '';
         pcs = {};
-        p.b.forEach((pc, i) => { if (pc) { const pe = pieceEl(pc); place(pe, i); layer.appendChild(pe); pcs[i] = pe; } });
-        B.showCheck();
+        pos.b.forEach((pc, i) => { if (pc) { const pe = pieceEl(pc); place(pe, i); layer.appendChild(pe); pcs[i] = pe; } });
       },
-      pieceAt: (i) => pcs[i],
       // Quân đang được chọn thì nhấc lên (bóng dưới chân nhỏ lại)
       lift(i) {
         Object.values(pcs).forEach((pe) => pe.classList.remove('lift'));
         if (i >= 0 && pcs[i]) pcs[i].classList.add('lift');
       },
       // Hiệu ứng nổ nhỏ trên ô (ăn quân, nhặt sao)
-      burst(i, text = '💥') {
+      burst(i, text) {
         const b = h('div.ch-badge.ch-burst', h('span', text));
         place(b, i);
         top.appendChild(b);
@@ -124,23 +140,99 @@
           pcs[m.to] = pe;
         }
         if (victim) {
-          delete pcs[capAt];
-          setTimeout(() => { victim.classList.add('ch-taken'); B.burst(capAt); }, 170);
+          if (capAt !== m.to) delete pcs[capAt];
+          setTimeout(() => { victim.classList.add('ch-taken'); V.burst(capAt, '💥'); }, 170);
           setTimeout(() => victim.remove(), 800);
         }
         if (m.castle) { const [rf, rt] = m.castle; const r = pcs[rf]; if (r) { delete pcs[rf]; r.classList.add('hop'); place(r, rt); pcs[rt] = r; } }
-        B.pos = next;
-        B.showCheck();
         if (m.promo && pe) {
           await sleep(300);
           pe.innerHTML = C.svg(next.b[m.to]);
           pe.dataset.t = C.typeOf(next.b[m.to]);
           pe.classList.add('ch-promo');
-          B.burst(m.to, '✨');
+          V.burst(m.to, '✨');
         }
       },
-      mark(i, cls, on = true) { if (i >= 0) sqs[i].classList.toggle(cls, on); },
-      clear(...cls) { sqs.forEach((s) => s.classList.remove(...cls)); },
+      marks(marks) { sqs.forEach((s, i) => { const c = [base[i], ...marks[i]].join(' '); if (s.className !== c) s.className = c; }); },
+      badge(b) {
+        const el = h('div.ch-badge', { class: b.cls || '' }, h('span', b.text));
+        place(el, b.i);
+        top.appendChild(el);
+        b.view = { set(t) { el.firstChild.textContent = t; }, remove() { el.remove(); }, got() { el.classList.add('got'); } };
+      },
+      react: noop, poke: noop,
+      pick: sqAt,
+      press(e, tap) { if (tap) tap(); },
+      dragTo(i, e) {
+        const pe = pcs[i], r = host.getBoundingClientRect(), size = r.width / 8;
+        if (pe) {
+          dragEl = pe;
+          pe.classList.add('ch-drag');
+          pe.style.transform = `translate(${e.clientX - r.left - size / 2}px, ${e.clientY - r.top - size * 0.75}px) scale(1.18)`;
+        }
+        return sqAt(e);
+      },
+      dragEnd() { if (dragEl) { dragEl.classList.remove('ch-drag'); dragEl.style.transform = ''; dragEl = null; } },
+    };
+    return V;
+  }
+
+  // ===== Bàn cờ dùng chung cho các dạng bài: giữ thế cờ, các dấu, huy hiệu; phần nhìn giao cho View2D hoặc View3D =====
+  // Đổi cách hiển thị giữa chừng (setView) thì mọi thứ trên bàn vẫn còn nguyên.
+  // noCheck: không tô đỏ Vua bị chiếu (câu hỏi "Vua có đang bị chiếu không?")
+  function Board(pos, { noCheck = false } = {}) {
+    const el = h('div.ch-board');
+    const wrap = h('div.ch-wrap', el);
+    const badges = new Set();
+    let view = null, queued = false, gone = false, fallen = -1, turn = 0;
+    const sync = () => { // gom nhiều lần đánh dấu liền nhau thành một lần vẽ
+      if (queued) return;
+      queued = true;
+      Promise.resolve().then(() => { queued = false; if (view) view.marks(B.marks); });
+    };
+    function show(v) {
+      view = v;
+      v.mount();
+      v.draw(B.pos);
+      badges.forEach((b) => { v.badge(b); if (b.done) b.view.got(true); });
+      if (B.lifted >= 0) v.lift(B.lifted);
+      if (fallen >= 0) v.topple(fallen);
+      v.marks(B.marks);
+    }
+    const B = {
+      el, wrap, pos,
+      marks: Array.from({ length: 64 }, () => new Set()),
+      lifted: -1,  // ô của quân đang được chọn
+      last: -1,    // ô của quân vừa đi / vừa được chạm (quân này ăn mừng hoặc lắc đầu)
+      get is3D() { return !!view && view.kind !== '2d'; },
+      setView(mode) {
+        const id = ++turn;
+        if (view && mode !== '2d' && view.kind !== '2d') { view.setEye(mode); return; }
+        if (view) { view.unmount(); view = null; }
+        wrap.classList.toggle('w3', mode !== '2d');
+        el.classList.toggle('d3', mode !== '2d');
+        if (mode === '2d') { show(View2D(B, el)); return; }
+        if (App.Chess3D.ready) { show(App.Chess3D.View(B, el, mode)); return; }
+        // Lần đầu dựng hình 3D mất một lát: hiện quân Mã nhún nhảy chờ. Dựng không được thì dùng bàn cờ 2D
+        const wait = h('div.ch-wait', h('span', '♞'), h('b', 'Đang bày bàn cờ…'));
+        el.appendChild(wait);
+        App.Chess3D.prepare().then(() => { wait.remove(); if (!gone && id === turn) show(App.Chess3D.View(B, el, mode)); })
+          .catch((e) => { console.warn('Không dựng được bàn cờ 3D', e); wait.remove(); if (!gone && id === turn) B.setView('2d'); });
+      },
+      draw(p) { B.pos = p; B.lifted = -1; fallen = -1; if (view) view.draw(p); B.showCheck(); },
+      lift(i) { B.lifted = i; if (view) view.lift(i); },
+      burst(i, text = '💥') { if (view) view.burst(i, text); },
+      topple(i) { fallen = i; if (view) view.topple(i); },
+      async move(m, next) {
+        B.pos = next;
+        B.last = m.to;
+        B.lifted = -1;
+        const v = view;
+        if (v) await v.move(m, next); else await sleep(60);
+        if (B.pos === next) B.showCheck();
+      },
+      mark(i, cls, on = true) { if (i >= 0) { B.marks[i][on ? 'add' : 'delete'](cls); sync(); } },
+      clear(...cls) { B.marks.forEach((s) => cls.forEach((c) => s.delete(c))); sync(); },
       // Vua đang bị chiếu: ô của Vua đỏ lên (chỉ khi bàn có đủ hai Vua, như một ván cờ thật)
       showCheck() {
         B.clear('chk');
@@ -152,20 +244,29 @@
         B.clear('danger');
         for (let i = 0; i < 64; i++) if (!B.pos.b[i] && C.attacked(B.pos, i, 'b')) B.mark(i, 'danger');
       },
-      sqAt(e) {
-        const r = el.getBoundingClientRect();
-        const x = Math.floor(((e.clientX - r.left) / r.width) * 8), y = Math.floor(((e.clientY - r.top) / r.height) * 8);
-        return x >= 0 && x < 8 && y >= 0 && y < 8 ? y * 8 + x : -1;
-      },
       // Đặt sao / dấu hỏi lên ô
       badge(i, text, cls) {
-        const b = h('div.ch-badge', { class: cls || '' }, h('span', text));
-        place(b, i);
-        top.appendChild(b);
-        return { el: b, set(t) { b.firstChild.textContent = t; }, remove() { b.remove(); }, get classList() { return b.classList; } };
+        const b = { i, text, cls: cls || '', view: null, done: false };
+        badges.add(b);
+        if (view) view.badge(b);
+        return {
+          set(t) { b.text = t; if (b.view) b.view.set(t); },
+          remove() { badges.delete(b); if (b.view) b.view.remove(); },
+          got() { b.done = true; if (b.view) b.view.got(); },
+        };
       },
+      // Ô bé chạm vào (-1 nếu ngoài bàn). ok(i): những ô đang chờ bé chạm, được ưu tiên khi quân cờ 3D che ô phía sau
+      pick: (e, ok) => (view ? view.pick(e, ok) : -1),
+      // Chạm vào chỗ không kéo quân được: 2D thì báo ngay; 3D thì thả tay ra mới tính là chạm, còn kéo là xoay bàn cờ
+      press(e, tap) { if (view) view.press(e, tap); },
+      poke(i) { if (view) view.poke(i); },
+      react(ok) { if (view) view.react(ok, B.last); },
+      dragTo: (i, e) => (view ? view.dragTo(i, e) : -1),
+      dragEnd(i, going) { if (view) view.dragEnd(i, going); },
+      destroy() { gone = true; if (view) { view.unmount(); view = null; } },
     };
-    B.draw(pos);
+    B.showCheck();
+    B.setView(C.viewMode());
     return B;
   }
 
@@ -182,6 +283,7 @@
       board.mark(i, 'sel');
       list.forEach((m) => { board.mark(m.to, 'mv'); if (m.cap) board.mark(m.to, 'cap'); });
     }
+    const canGo = (j) => j !== sel && list.some((x) => x.to === j);
     function go(j) {
       const m = list.find((x) => x.to === j);
       if (!m) return false;
@@ -191,23 +293,24 @@
     }
     const el = board.el;
     el.addEventListener('pointerdown', (e) => {
-      if (!enabled()) return;
-      const i = board.sqAt(e);
-      if (i < 0) return;
+      if (!enabled()) { board.press(e, null); return; }
       e.preventDefault();
-      if (sel >= 0 && i !== sel && go(i)) return;
-      const ms = movesOf(i);
+      if (sel >= 0) {
+        // Ô đi được nằm khuất sau một quân mình chọn được: chỉ tính là đi khi bé chạm đúng vào chấm
+        const j = board.pick(e, (i, q) => canGo(i) && (!q || q.piece < 0 || q.piece === i || q.piece === sel || q.mid || !movesOf(q.piece)));
+        if (j >= 0 && canGo(j)) { go(j); return; }
+      }
+      const i = board.pick(e, (k) => !!movesOf(k));
+      const ms = i >= 0 ? movesOf(i) : null;
       if (!ms) {
-        if (sel >= 0) select(-1);
-        onBadTap(i);
+        board.press(e, i < 0 ? null : () => { if (sel >= 0) select(-1); board.poke(i); onBadTap(i); });
         return;
       }
       const again = i === sel;
       App.Sound.play('tap');
       select(i);
-      const pe = board.pieceAt(i);
-      if (pe) {
-        drag = { i, x0: e.clientX, y0: e.clientY, moved: false, pe, again, id: e.pointerId };
+      if (board.pos.b[i]) {
+        drag = { i, x0: e.clientX, y0: e.clientY, moved: false, over: -1, again, id: e.pointerId };
         try { el.setPointerCapture(e.pointerId); } catch (err) { /* máy không hỗ trợ: vẫn chạm được */ }
       }
     });
@@ -215,28 +318,39 @@
       if (!drag || e.pointerId !== drag.id) return;
       if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;
       drag.moved = true;
-      const r = el.getBoundingClientRect(), size = r.width / 8;
-      drag.pe.classList.add('ch-drag');
-      drag.pe.style.transform = `translate(${e.clientX - r.left - size / 2}px, ${e.clientY - r.top - size * 0.75}px) scale(1.18)`;
+      drag.over = board.dragTo(drag.i, e);
       board.clear('hover');
-      const j = board.sqAt(e);
-      if (list.some((m) => m.to === j)) board.mark(j, 'hover');
+      if (canGo(drag.over)) board.mark(drag.over, 'hover');
     });
     const end = (e) => {
       if (!drag || e.pointerId !== drag.id) return;
       const d = drag;
       drag = null;
       board.clear('hover');
-      d.pe.classList.remove('ch-drag');
-      d.pe.style.transform = '';
       if (d.moved) {
-        const j = board.sqAt(e);
-        if (j >= 0 && j !== d.i) go(j);
+        const j = e.type === 'pointerup' && sel === d.i && enabled() && canGo(d.over) ? d.over : -1;
+        board.dragEnd(d.i, j >= 0);
+        if (j >= 0) go(j);
       } else if (d.again) select(-1); // chạm lại quân đang chọn: bỏ chọn
     };
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
     return { select, get sel() { return sel; } };
+  }
+  // Tiếng đi quân: bàn cờ 3D tự phát tiếng gõ gỗ lúc quân đáp xuống
+  const moveSound = (board, m) => { if (!board.is3D) App.Sound.play(m.cap ? 'eat' : 'pop'); };
+
+  // Hình một quân cờ để đặt trong thẻ hoặc nút: ảnh 3D nếu đang dùng 3D, không thì hình vẽ 2D
+  function faceEl(p) {
+    const box = h('div.ch-face');
+    const flat = () => { box.innerHTML = C.svg(p); };
+    box.spin = noop;
+    if (C.viewMode() === '2d') { flat(); return box; }
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 256;
+    box.appendChild(cv);
+    App.Chess3D.prepare().then(() => { if (App.Chess3D.thumb(cv, p)) box.spin = () => App.Chess3D.twirl(cv, p); else flat(); }).catch(flat);
+    return box;
   }
 
   // Ghi lại kết quả từng kỹ năng (để bố mẹ xem), không ảnh hưởng tới điểm các môn khác
@@ -259,9 +373,9 @@
       // Thẻ quân cờ: chạm thẻ để nghe tên
       api.left.appendChild(h('div.q-visual', h('div.ch-cards', q.cards.map((p) => {
         const t = C.typeOf(p);
-        const card = h('button.ch-card', { type: 'button', onclick: () => { App.Sound.play('pop'); card.classList.remove('bounce'); void card.offsetWidth; card.classList.add('bounce'); App.Speech.speak(q.say && q.say[t] ? q.say[t] : C.NAME[t], 'vi'); } });
-        card.innerHTML = C.svg(p);
-        card.appendChild(h('b', C.NAME[t]));
+        const face = faceEl(p);
+        const card = h('button.ch-card', { type: 'button', onclick: () => { App.Sound.play('pop'); face.spin(); card.classList.remove('bounce'); void card.offsetWidth; card.classList.add('bounce'); App.Speech.speak(q.say && q.say[t] ? q.say[t] : C.NAME[t], 'vi'); } });
+        card.append(face, h('b', C.NAME[t]));
         if (q.notes && q.notes[t]) card.appendChild(h('small', q.notes[t]));
         return card;
       }))));
@@ -274,7 +388,7 @@
           movesOf: (i) => (board.pos.b[i] && C.colorOf(board.pos.b[i]) === 'w' && (!q.only || i === C.sq(q.only) || i === ctx.at) ? C.pseudo({ ...board.pos, turn: 'w' }, i) : null),
           onMove: async (m) => {
             const risky = q.danger && C.attacked(board.pos, m.to, 'b');
-            App.Sound.play(m.cap ? 'eat' : 'pop');
+            moveSound(board, m);
             const next = C.make(board.pos, m);
             next.turn = 'w';
             ctx.at = m.to;
@@ -287,7 +401,7 @@
           },
           onBadTap: (i) => { if (board.pos.b[i]) ctx.say('Bé chỉ đi quân trắng nhé!', true); },
         });
-        if (q.show) setTimeout(() => mover.select(C.sq(q.show)), 450);
+        if (q.show) setTimeout(() => { if (ctx.at < 0) mover.select(C.sq(q.show)); }, 700);
       } else if (q.show) {
         const i = C.sq(q.show);
         board.mark(i, 'sel');
@@ -340,7 +454,7 @@
         busy = true;
         moves++;
         drawCount();
-        App.Sound.play('pop');
+        if (!board.is3D) App.Sound.play('pop');
         await board.move(m, m.next);
         pos = m.next;
         at = m.to;
@@ -367,11 +481,11 @@
           return;
         }
         if (m.promo) ctx.say('👑 Tốt đi tới hàng cuối nên được phong thành Hậu!', false, true);
-        if (m.cap) App.Sound.play('eat');
+        if (m.cap && !board.is3D) App.Sound.play('eat');
         const k = starSq.indexOf(at);
         if (k >= 0 && !got.has(k)) {
           got.add(k);
-          badges[k].classList.add('got');
+          badges[k].got();
           board.burst(at, '✨');
           App.Sound.play('coin');
         }
@@ -406,16 +520,19 @@
     cands.forEach((i) => board.mark(i, 'cand'));
     const marks = cands.map((i) => board.badge(i, '❓', 'ch-ask'));
     board.el.addEventListener('pointerdown', (e) => {
-      if (locked) return;
-      const i = board.sqAt(e);
-      const k = cands.indexOf(i);
-      if (k < 0) { if (i >= 0) ctx.say('Chạm vào các ô có dấu ❓ nhé!', true); return; }
       e.preventDefault();
-      App.Sound.play('tap');
-      if (picked.has(i)) picked.delete(i); else picked.add(i);
-      board.mark(i, 'pick', picked.has(i));
-      marks[k].set(picked.has(i) ? '✔️' : '❓');
+      const i = board.pick(e, (j) => cands.includes(j));
+      board.press(e, () => {
+        if (locked) return;
+        const k = cands.indexOf(i);
+        if (k < 0) { if (i >= 0) { board.poke(i); ctx.say('Chạm vào các ô có dấu ❓ nhé!', true); } return; }
+        App.Sound.play('tap');
+        if (picked.has(i)) picked.delete(i); else picked.add(i);
+        board.mark(i, 'pick', picked.has(i));
+        marks[k].set(picked.has(i) ? '✔️' : '❓');
+      });
     });
+    board.last = C.sq(q.show);
     const bCheck = h('button.btn.green.ch-go', { type: 'button', onclick: () => {
       if (locked) return;
       if (!picked.size) { App.Sound.play('wrong'); ctx.say('Chạm chọn ít nhất một ô trước đã nhé!', true, true); return; }
@@ -453,15 +570,16 @@
     let locked = false, first = true, last = -1;
     (q.hl || []).forEach((s) => board.mark(C.sq(s), 'hl'));
     board.el.addEventListener('pointerdown', (e) => {
-      if (locked) return;
-      const i = board.sqAt(e);
-      if (i < 0) return;
       e.preventDefault();
-      if (!board.pos.b[i]) { ctx.say('Chạm vào một quân cờ nhé!', true); return; }
-      App.Sound.play('tap');
-      last = i;
-      board.mark(i, 'sel');
-      api.submit(C.nameOf(i));
+      const i = board.pick(e, (j) => !!board.pos.b[j]);
+      board.press(e, () => {
+        if (locked || i < 0) return;
+        if (!board.pos.b[i]) { ctx.say('Chạm vào một quân cờ nhé!', true); return; }
+        App.Sound.play('tap');
+        last = board.last = i;
+        board.mark(i, 'sel');
+        api.submit(C.nameOf(i));
+      });
     });
     return {
       showResult(ok) {
@@ -479,6 +597,8 @@
   MODES.ask = (q, area, api, ctx) => {
     if (q.fen) {
       const board = ctx.board({ noCheck: !!q.noCheckMark });
+      board.el.addEventListener('pointerdown', (e) => { const i = board.pick(e, (j) => !!board.pos.b[j]); board.press(e, () => board.poke(i)); });
+      if (q.hl || q.show) board.last = C.sq(q.show || q.hl[0]);
       (q.hl || []).forEach((s) => board.mark(C.sq(s), 'hl'));
       (q.stars || []).forEach((s) => board.badge(C.sq(s), '⭐', 'ch-star'));
       (q.dots || []).forEach((s) => board.mark(C.sq(s), 'mv'));
@@ -492,7 +612,7 @@
     let locked = false, first = true;
     const btns = q.options.map((o) => {
       const b = h('button.opt', { class: q.pieces ? 'ch-opt' : 'text', type: 'button', onclick: () => { if (locked || b.disabled) return; App.Sound.play('tap'); api.submit(o); } });
-      if (q.pieces) { b.innerHTML = C.svg(o); b.appendChild(h('span.cap', C.NAME[C.typeOf(o)])); } else b.textContent = String(o);
+      if (q.pieces) b.append(faceEl(o), h('span.cap', C.NAME[C.typeOf(o)])); else b.textContent = String(o);
       b.val = o;
       return b;
     });
@@ -536,7 +656,7 @@
       onMove: async (m) => {
         locked = true;
         lastMove = m;
-        App.Sound.play(m.cap ? 'eat' : 'pop');
+        moveSound(board, m);
         board.clear('hl');
         await board.move(m, C.make(board.pos, m));
         await sleep(220);
@@ -631,11 +751,13 @@
         at: -1,
         board(opts) {
           board = Board(C.parse(q.fen), opts);
-          api.left.appendChild(h('div.q-visual', h('div.ch-wrap', board.el)));
+          api.left.appendChild(h('div.q-visual', board.wrap));
+          if (can3D()) addViewButton(board);
           return board;
         },
-        // Thú cưng nhảy mừng khi đúng, giật mình khi sai
+        // Thú cưng (và quân cờ trên bàn 3D) nhảy mừng khi đúng, giật mình khi sai
         cheer(ok) {
+          if (board) board.react(ok);
           if (coach.hidden) return;
           App.UI.petAnim(petEl, ok ? 'jump' : 'oops');
           if (ok) App.UI.hearts(petEl);
@@ -648,6 +770,20 @@
           if (voice) App.Speech.speak(strip(text), 'vi');
         },
       };
+      // Nút đổi góc nhìn: 3D → từ trên cao → 2D (nhớ cho lần sau)
+      function addViewButton(b) {
+        const name = () => VIEWS.find(([id]) => id === C.viewMode());
+        const label = h('small', name()[1]);
+        api.card.querySelector('.q-head').appendChild(h('button.icon-btn.ch-viewbtn', { type: 'button', 'aria-label': 'Đổi góc nhìn bàn cờ', onclick: () => {
+          const k = VIEWS.findIndex(([id]) => id === C.viewMode());
+          App.Store.state.settings.chessView = VIEWS[(k + 1) % VIEWS.length][0];
+          App.Store.save();
+          App.Sound.play('pop');
+          b.setView(C.viewMode());
+          label.textContent = name()[1];
+          App.UI.toast(`🎥 ${name()[2]}`, 1200);
+        } }, '🎥', label));
+      }
       coach.hidden = true;
       area.appendChild(coach);
       if (COACH[q.mode]) ctx.say(COACH[q.mode]);
@@ -656,7 +792,7 @@
         showResult(ok, v) { if (ctrl.showResult) ctrl.showResult(ok, v); ctx.cheer(ok); },
         retry: ctrl.retry || noop,
         reveal: ctrl.reveal || noop,
-        destroy() { if (ctrl.destroy) ctrl.destroy(); api.card.classList.remove('ch-area'); },
+        destroy() { if (ctrl.destroy) ctrl.destroy(); if (board) board.destroy(); api.card.classList.remove('ch-area'); },
       };
     },
     check(q, v) {

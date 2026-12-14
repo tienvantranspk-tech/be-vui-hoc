@@ -309,8 +309,8 @@
           h('button.btn', { class: good ? 'green' : 'red', onclick: next }, 'Tiếp tục ▶'));
         void fb.offsetWidth; // ép trình duyệt vẽ lại để hiệu ứng trượt lên chạy được
         fb.classList.add('show');
-        // Đúng ngay lần đầu → tự sang câu sau (chờ đọc xong từ / câu tiếng Anh)
-        if (good && firstTryOk) timer = setTimeout(next, q.echo ? Math.min(4500, 1600 + q.echo.length * 55) : 1500);
+        // Đúng ngay lần đầu → tự sang câu sau (chờ đọc xong từ / câu tiếng Anh; q.hold: chờ xem hết màn ăn mừng)
+        if (good && firstTryOk) timer = setTimeout(next, q.hold ? q.hold : q.echo ? Math.min(4500, 1600 + q.echo.length * 55) : 1500);
       }
 
       function next() {
