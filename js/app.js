@@ -22,6 +22,8 @@
       const sid = top.params && top.params.subject;
       if (['play', 'result', 'map'].includes(top.name) && ['toan', 'tv', 'ta', 'code', 'chess', 'review'].includes(sid)) return sid;
       if (sid === 'weektext') return 'tv';
+      if (sid === 'examfix') return App.Exam.fixSid || 'review';
+      if (['exam', 'examrun'].includes(top.name) && ['toan', 'tv', 'ta'].includes(sid)) return sid;
       if (top.name === 'pet' || top.name === 'album') return 'pet';
       return 'other';
     };
@@ -51,7 +53,7 @@
       }
     }
     // Hết giờ thì không mở bản đồ, chặng chơi, phòng thú cưng, album nữa
-    App.Router.guard = (name) => (['map', 'play', 'pet', 'album'].includes(name) && App.Rewards.overLimit() ? 'rest' : null);
+    App.Router.guard = (name) => (['map', 'play', 'pet', 'album', 'exam', 'examrun'].includes(name) && App.Rewards.overLimit() ? 'rest' : null);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') App.Store.save(); });
 
     // Xin trình duyệt giữ dữ liệu lâu dài (không tự xóa khi máy đầy bộ nhớ)

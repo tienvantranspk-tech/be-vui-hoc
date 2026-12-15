@@ -102,6 +102,21 @@
     document.querySelectorAll('.js-coins b').forEach((b) => { b.textContent = App.Store.state.coins; });
   };
 
+  // ---- Nền trang trí của màn học: các hình nhỏ trôi nhẹ quanh trang bài (Đảo Toán Học, Rừng Chữ, Lâu Đài English) ----
+  const DECO = {
+    toan: ['🔢', '➕', '📐', '🧮', '⭐', '➖', '🔷', '✖️', '🟡', '📏'],
+    tv: ['📖', '✏️', '🍃', '🌸', '🦋', '🌳', '🐝', '🍀', '🔤', '🌼'],
+    ta: ['🏰', '⭐', '🎈', '🌈', '🎵', '👑', '✨', '🦄', '🔤', '🎀'],
+    review: ['💪', '⭐', '🔁', '🌟', '🎯', '✨', '🍀', '🎈', '💡', '🌈'],
+  };
+  const DECO_AT = [[3, 12], [92, 8], [6, 46], [94, 40], [2, 80], [90, 78], [20, 4], [74, 3], [48, 94], [30, 90]];
+  UI.deco = function (theme) {
+    const list = DECO[theme] || DECO.review;
+    return h('div.play-deco', { 'aria-hidden': 'true' }, DECO_AT.map(([x, y], k) => h('span', {
+      style: { left: x + '%', top: y + '%', animationDelay: -(k * 1.7) + 's', fontSize: (2 + (k % 3) * 0.6) + 'rem' },
+    }, list[k % list.length])));
+  };
+
   // ---- Vẽ thú cưng ----
   // sizeRem: kích thước (rem). Thú cưng lớn dần theo cấp độ.
   UI.pet = function (pet, sizeRem = 10, { grow = true } = {}) {

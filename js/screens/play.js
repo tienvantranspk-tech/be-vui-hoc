@@ -7,6 +7,8 @@
   function find(params) {
     // Ôn lại câu sai: chặng đặc biệt gồm các câu bé làm sai gần đây
     if (params.subject === 'review') return { sub: null, topic: null, stage: { id: 'review', make: () => App.Rewards.reviewQuestions() } };
+    // Ôn chỗ chưa vững sau khi làm đề thi thử
+    if (params.subject === 'examfix') return { sub: null, topic: null, stage: App.Exam.fixQs.length ? { id: 'examfix', make: () => App.Exam.fixQs.splice(0) } : null };
     // Bài đọc tuần này (bố mẹ gõ trong Góc phụ huynh)
     if (params.subject === 'weektext') return { sub: null, topic: null, stage: App.WeekText.has() ? { id: 'weektext', make: () => App.WeekText.make() } : null };
     const sub = App.Curriculum[params.subject];
@@ -32,7 +34,11 @@
   App.Screens.play = {
     render(params) {
       const { sub, topic, stage } = find(params);
-      const el = h('div.screen.play', { class: 'theme-' + params.subject });
+      const theme = params.subject === 'examfix' ? App.Exam.fixSid : params.subject === 'weektext' ? 'tv' : params.subject;
+      // Toán, Tiếng Việt, Tiếng Anh: nền đảo theo môn, trang bài như tờ giấy, thú cưng ngồi cạnh
+      const lively = ['toan', 'tv', 'ta', 'review'].includes(theme);
+      const el = h('div.screen.play', { class: 'theme-' + theme + (lively ? ' lively' : '') });
+      if (lively) el.appendChild(App.UI.deco(theme));
       if (!stage) { setTimeout(() => App.Router.back(), 0); return el; }
 
       const bar = h('i');
@@ -44,7 +50,7 @@
         combo,
         petMini));
       const body = h('div.play-body');
-      const review = params.subject === 'review' || params.subject === 'weektext';
+      const review = params.subject === 'review' || params.subject === 'weektext' || params.subject === 'examfix';
       // Trùm cuối: chặng ôn tập cuối mỗi chủ đề – mỗi câu đúng ngay là một đòn đánh trùm
       const lastMain = topic && topic.stages.filter((s) => !s.bonus && App.Rewards.playable(s)).slice(-1)[0] === stage;
       const boss = !review && sub && stage.review && lastMain ? bossOf(sub, topic) : null;
@@ -74,11 +80,11 @@
         } else if (!ok) App.UI.petAnim(ico, 'jump');
       } : null;
       session.engine = App.Engine.start(body, {
-        questions, bar, pet: petMini, comboEl: combo, onAnswer,
+        questions, bar, pet: petMini, comboEl: combo, onAnswer, coach: lively,
         onFinish: ({ total, firstTry, advTotal, advFirstTry, sec, result }) => {
           if (!session) return;
           session.finished = true;
-          const reward = review ? App.Rewards.completeReview({ total, firstTry, sec, sid: params.subject })
+          const reward = review ? App.Rewards.completeReview({ total, firstTry, sec, sid: params.subject === 'examfix' ? 'review' : params.subject })
             : App.Rewards.completeStage({ subject: sub, topic, stage, total, firstTry, advTotal, advFirstTry, sec });
           App.Router.go('result', { ...params, total, firstTry, advTotal, advFirstTry, reward, game: result }, { replace: true });
         },

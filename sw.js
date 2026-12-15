@@ -1,7 +1,7 @@
 /* Bộ nhớ đệm của app (PWA): cất sẵn toàn bộ app trong máy để mở nhanh và chơi được khi không có mạng.
    MỖI LẦN SỬA APP: tăng VERSION (ví dụ ...-2) để máy tính bảng tự tải bản mới.
    Tải xong, app tự chuyển sang bản mới khi bé ở trang chủ (xem js/app.js). */
-const VERSION = 'bvh-2026-12-14-2';
+const VERSION = 'bvh-2026-12-15-1';
 const FONTS = 'bvh-fonts';
 
 // Các tệp của app (thêm tệp mới vào index.html thì nhớ thêm vào đây)
@@ -38,30 +38,37 @@ const SHELL = [
   'js/games/chess3d-mesh.js',
   'js/games/chess3d-gl.js',
   'js/games/chess3d.js',
+  'js/games/code3d-mesh.js',
+  'js/games/code3d.js',
   'js/games/chess-ui.js',
   'js/games/chess-rules.js',
   'js/games/chess-bot.js',
   'js/games/chess-match.js',
   'js/games/engine.js',
+  'js/games/exam.js',
   'js/subjects/toan-gen.js',
   'js/subjects/toan-gen2.js',
   'js/subjects/toan-gen3.js',
   'js/subjects/toan-sach.js',
   'js/subjects/toan.js',
   'js/subjects/toan-nangcao.js',
+  'js/subjects/toan-camnam.js',
   'js/subjects/tiengviet-data.js',
   'js/subjects/tiengviet-data2.js',
   'js/subjects/tiengviet-gen.js',
   'js/subjects/tiengviet-sach.js',
   'js/subjects/tiengviet.js',
   'js/subjects/tiengviet-nangcao.js',
+  'js/subjects/tiengviet-thi.js',
   'js/subjects/tienganh-data.js',
   'js/subjects/tienganh-gen.js',
   'js/subjects/tienganh-sach.js',
   'js/subjects/tienganh.js',
   'js/subjects/tienganh-nangcao.js',
+  'js/subjects/tienganh-talk.js',
   'js/subjects/laptrinh.js',
   'js/subjects/covua.js',
+  'js/subjects/dethi.js',
   'js/screens/setup.js',
   'js/screens/home.js',
   'js/screens/map.js',

@@ -5,6 +5,7 @@
      2. biển và hòn đảo                3. hình quân cờ phản chiếu trên mặt gỗ bóng
      4. bàn cờ và màu từng ô           5. bóng dưới chân, chấm đi được
      6. cây cối, quân cờ, sao          7. chấm bị quân khác che (vẽ mờ xuyên qua để bé vẫn thấy)      8. tia lửa, pháo giấy, bọt nước
+   Đảo Lập Trình 3D dùng chung bộ này với nền trời mây (scene.sky), xem js/games/code3d.js. Mỗi đảo một nhóm hình khối (E.group), chỉ dựng khi cần.
    Máy yếu: tự giảm chất lượng theo E.level (0 đẹp nhất → 3 nhẹ nhất). Không có WebGL2 thì app dùng bàn cờ 2D như cũ. */
 (function (App) {
   'use strict';
@@ -110,6 +111,13 @@ void main() {
   vec3 N = normalize(vN), V = normalize(uEye - vP);
   float g = vM.x, e = vM.y, ao = vM.w * vM.w;
   vec3 base = mix(uC0, uC3, vM.z);
+  if (uMat.z < -1.5) { // mặt nước hồ: gợn sóng và ánh lấp lánh
+    vec2 w = vP.xz * 2.6 + .25 * vec2(sin(vP.z * 5. + uTime), cos(vP.x * 4. - uTime * .8));
+    N = normalize(N + vec3(noise(w * 1.7 + uTime * .5) - .5, 0., noise(w * 1.7 + 7. - uTime * .45) - .5) * .5);
+    base += vec3(.30, .45, .42) * pow(1. - abs(sin(w.x * 1.6 + sin(w.y * 1.3 + uTime * .7)) * sin(w.y * 1.5 + sin(w.x * 1.1 - uTime * .6))), 5.) * .55;
+  } else if (uMat.z < 0.) { // cỏ, đá: loang lổ nhẹ
+    base *= 1. + uMat.z * ((noise(vP.xz * 2.1 + vP.y) * .6 + noise(vP.xz * 11. + vP.y * 5.) * .4) - .5) * 2.;
+  }
   if (uMat.z > 0.) { // vân gỗ rất nhẹ chạy dọc thân
     float w = noise(vec2(atan(vO.z, vO.x) * 3. + vO.x * 7., vO.y * 2.2 + vO.z * 3.) * 2.2);
     base *= 1. - uMat.z * (w - .35);
@@ -276,6 +284,27 @@ void main() {
   o = vec4(tone(col), 1.);
 }`;
 
+  // Trời mây nhìn từ trên cao (Đảo Lập Trình): hai lớp mây trôi phía dưới hòn đảo bay
+  const FS_SKY = HEAD + LIGHT + `
+in vec2 vU; out vec4 o; uniform mat4 uInv;
+vec4 clouds(vec3 d, float y, float k, float sp) {
+  vec2 p = (uEye.xz + d.xz * ((y - uEye.y) / d.y)) * k + vec2(uTime * sp, uTime * sp * .35);
+  float n = fbm(p), l = fbm(p + vec2(-.22, .20));
+  return vec4(mix(vec3(.80, .92, 1.10), vec3(1.5, 1.48, 1.42), clamp(.62 + (n - l) * 3., 0., 1.)), smoothstep(.44, .68, n));
+}
+void main() {
+  vec4 f = uInv * vec4(vU, 1., 1.);
+  vec3 d = normalize(f.xyz / f.w - uEye);
+  vec3 col = mix(vec3(.62, .88, 1.05), vec3(.10, .46, .98), clamp(-d.y * 1.1, 0., 1.));
+  if (d.y < -.03) {
+    float far = smoothstep(-.03, -.35, d.y);
+    vec4 a = clouds(d, -15., .085, .012), b = clouds(d, -7.5, .13, .03);
+    col = mix(col, a.rgb * vec3(.86, .93, 1.), a.a * .75 * far);
+    col = mix(col, b.rgb, b.a * .9 * far);
+  }
+  o = vec4(tone(col * 1.18), 1.);
+}`;
+
   // Hình phẳng nằm trên mặt bàn / mặt nước
   const VS_DECAL = HEAD + `
 uniform mat4 uVP; uniform vec4 uAt; out vec2 vU; // uAt: x, y, z, nửa cạnh
@@ -289,6 +318,9 @@ void main() {
     c = mix(c, vec3(1.), .55 * smoothstep(.55, .0, length(vU - vec2(-.25, -.3)))); c = mix(c, vec3(1.), smoothstep(.74, .79, r)); }
   else if (uKind == 2) a = smoothstep(.70 - w, .70, r) * (1. - smoothstep(.94 - w, .94, r));                  // vòng ăn quân
   else if (uKind == 3) a = smoothstep(uT - .22, uT, r) * (1. - smoothstep(uT, uT + .05, r)) * (1. - uT);      // gợn sóng lan ra
+  else if (uKind == 5 || uKind == 6) {                                                                        // ô vuông bo góc: tô nền · chỉ viền (nét đứt chạy quanh)
+    float d = length(max(abs(vU) - .74, 0.)) - .20, q = fwidth(d) * 1.2; a = 1. - smoothstep(-q, q, d);
+    if (uKind == 6) { float l = abs(vU.x) > abs(vU.y) ? vU.y * sign(vU.x) : -vU.x * sign(vU.y); a *= smoothstep(-.16 - q, -.16 + q, d) * (uT > 0. ? smoothstep(.42, .5, abs(fract(l * 2.1 - uT) - .5) * 2.) : 1.); } }
   else a = pow(max(0., 1. - r), 1.6);                                                                         // quầng sáng
   a *= uC.a;
   o = uKind == 4 ? vec4(c * a, 0.) : vec4(c * a, a);
@@ -316,7 +348,8 @@ void main() {
 }`;
 
   // ===== Bộ máy =====
-  const E = { ok: null, level: 0, ready: false, canvas: null };
+  const E = { ok: null, level: 0, canvas: null, has: (g) => loaded.has(g), get ready() { return loaded.has('chess'); } };
+  const loaded = new Set(); // nhóm hình khối đã dựng xong
   let gl = null, P = {}, meshes = {}, tex = {}, shadowFbo = null, shadowSize = 0, aniso = null, dotsVao = null, dotsBuf = null, emptyVao = null;
   let width = 1, height = 1, dpr = 1;
   const cpu = {};    // hình khối đã tính (giữ lại để dựng lại khi máy thu hồi bộ nhớ đồ họa)
@@ -385,12 +418,17 @@ void main() {
   }
   const mesh = (id) => meshes[id];
 
-  // Danh sách hình khối cần tạo: [tên, hàm tạo]
-  const JOBS = [
+  // Danh sách hình khối cần tạo: [tên, hàm tạo], chia nhóm theo đảo
+  const GROUPS = { chess: [
     ...M3.PIECES.flatMap((t) => [[t, () => M3.piece(t)], [t + '-', () => M3.piece(t, true)]]),
     ['board', () => M3.board(BOARD, 0.5)], ['star', () => M3.star()],
     ...M3.PROPS.map((n) => [n, () => M3.prop(n)]),
-  ];
+  ] };
+  E.group = (name, jobs) => { GROUPS[name] = jobs; };
+  E.skins = (list) => Object.assign(SKIN, list);
+  // Tạo ngay một hình khối nhỏ khi đang chơi (hòn đảo theo cỡ từng màn)
+  E.need = (id, make) => { if (meshes[id] || gl.isContextLost()) return; if (!cpu[id]) cpu[id] = make(); meshes[id] = upload(cpu[id]); };
+  E.height = (id) => (cpu[id] ? cpu[id].height : 0);
 
   function shadowMap(size) {
     if (shadowSize === size) return;
@@ -465,65 +503,85 @@ void main() {
     E.canvas = canvas;
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
-      E.ready = false;
-      preparing = null;
+      lost = [...loaded];
+      loaded.clear(); making = {}; base = null;
       turn++;
       if (E.onLost) E.onLost();
     });
     // Máy trả lại quyền vẽ (hay gặp khi bé rời app rồi quay lại): dựng lại tất cả từ đầu
     canvas.addEventListener('webglcontextrestored', () => {
-      P = {}; meshes = {}; tex = {}; shadowSize = 0; preparing = null; turn++; E.ok = true;
-      E.prepare().then(() => { waiting.splice(0).forEach((f) => f()); if (E.onRestored) E.onRestored(); }).catch(() => {});
+      P = {}; meshes = {}; tex = {}; shadowSize = 0; making = {}; base = null; turn++; E.ok = true;
+      Promise.all((lost.length ? lost : ['chess']).map((g) => E.prepare(g))).then(() => { waiting.splice(0).forEach((f) => f()); if (E.onRestored) E.onRestored(); }).catch(() => {});
     });
     E.ok = true;
     return true;
   }
 
   // Chuẩn bị mọi thứ, làm từng phần nhỏ để màn hình không bị khựng
-  let preparing = null, turn = 0;
+  let making = {}, base = null, lost = [], turn = 0;
   const waiting = []; // các nơi đang chờ máy trả lại quyền vẽ
   E.supported = () => open();
-  E.prepare = function () {
-    if (E.ready) return Promise.resolve();
+  // Phần chung cho mọi đảo
+  const SRC = {
+    base: { piece: [VS_MESH, FS_PIECE], depth: [VS_DEPTH, FS_DEPTH], decal: [VS_DECAL, FS_DECAL], dots: [VS_DOTS, FS_DOTS] },
+    chess: { bake: [VS_FULL, FS_BAKE], sea: [VS_FULL, FS_SEA], board: [VS_MESH, FS_BOARD] },
+    code: { sky: [VS_FULL, FS_SKY] },
+  };
+  const compile = (list) => Object.entries(list || {}).map(([k, v]) => [k, program(...v)]); // gửi tất cả cho máy biên dịch song song
+  async function link(raw, pause) { for (const [k, p] of raw) { P[k] = locate(p); await pause(); } }
+  async function setup(raw, pause) {
+    await link(raw, pause);
+    dotsVao = gl.createVertexArray();
+    gl.bindVertexArray(dotsVao);
+    dotsBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, dotsBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, partData.byteLength, gl.DYNAMIC_DRAW);
+    [[0, 4, 0], [1, 4, 16], [2, 2, 32]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); });
+    gl.bindVertexArray(null);
+  }
+  E.prepare = function (name = 'chess') {
+    if (loaded.has(name)) return Promise.resolve();
     if (!open()) return Promise.reject(new Error('Máy không hỗ trợ 3D'));
-    if (preparing) return preparing;
+    if (making[name]) return making[name];
     if (gl.isContextLost()) return new Promise((ok, no) => { waiting.push(ok); setTimeout(() => no(new Error('Mất khung vẽ 3D')), 5000); });
     const my = turn;
     const pause = async () => { await new Promise((r) => setTimeout(r, 0)); if (my !== turn) throw new Error('Mất khung vẽ 3D'); };
-    const job = preparing = (async () => {
-      aniso = gl.getExtension('EXT_texture_filter_anisotropic');
-      emptyVao = gl.createVertexArray();
-      const src = { bake: [VS_FULL, FS_BAKE], sea: [VS_FULL, FS_SEA], piece: [VS_MESH, FS_PIECE], board: [VS_MESH, FS_BOARD], depth: [VS_DEPTH, FS_DEPTH], decal: [VS_DECAL, FS_DECAL], dots: [VS_DOTS, FS_DOTS] };
-      const raw = {};
-      for (const k of Object.keys(src)) raw[k] = program(...src[k]); // gửi tất cả cho máy biên dịch song song
+    const job = making[name] = (async () => {
+      if (!base) {
+        aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+        emptyVao = gl.createVertexArray();
+        base = compile(SRC.base);
+        base = setup(base, pause);
+      }
+      const shared = base, raw = compile(SRC[name]);
       let t = performance.now();
-      for (const [id, make] of JOBS) {
+      for (const [id, make] of GROUPS[name]) {
+        if (meshes[id]) continue;
         if (!cpu[id]) cpu[id] = make();
         meshes[id] = upload(cpu[id]);
         if (performance.now() - t > 12) { await pause(); t = performance.now(); }
       }
-      for (const k of Object.keys(raw)) { P[k] = locate(raw[k]); await pause(); }
-      if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load('800 30px "Baloo 2"').catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
+      await shared;
+      await link(raw, pause);
+      if (name === 'chess') await chessBoard();
       if (gl.isContextLost()) throw new Error('Mất khung vẽ 3D');
-      bakeWood();
-      tex.state = gl.createTexture();
-      gl.activeTexture(gl.TEXTURE2);
-      gl.bindTexture(gl.TEXTURE_2D, tex.state);
-      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 8, 24);
-      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-      dotsVao = gl.createVertexArray();
-      gl.bindVertexArray(dotsVao);
-      dotsBuf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, dotsBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, partData.byteLength, gl.DYNAMIC_DRAW);
-      [[0, 4, 0], [1, 4, 16], [2, 2, 32]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); });
-      gl.bindVertexArray(null);
-      E.ready = true;
+      loaded.add(name);
       E.shadowDirty = true;
     })();
-    job.catch(() => { if (preparing === job) preparing = null; });
+    job.catch(() => { if (making[name] === job) { delete making[name]; if (!loaded.size) base = null; } });
     return job;
   };
+  // Mặt gỗ bàn cờ và bảng màu 64 ô
+  async function chessBoard() {
+    if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load('800 30px "Baloo 2"').catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
+    if (gl.isContextLost()) throw new Error('Mất khung vẽ 3D');
+    bakeWood();
+    tex.state = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, tex.state);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 8, 24);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  }
 
   E.resize = function (cssW, cssH) {
     const cap = [2, 1.5, 1.15, 1][E.level];
@@ -579,12 +637,11 @@ void main() {
   /* scene: { time, items: quân cờ & sao, props: cây cối, decals: hình phẳng, dots: chấm đi được, parts: hạt nhỏ, state: màu 64 ô, stateDirty }
      cam: { vp, eye, pxScale } */
   E.render = function (scene, cam) {
-    if (!E.ready || gl.isContextLost()) return;
+    if (!loaded.has(scene.sky ? 'code' : 'chess') || gl.isContextLost()) return;
     const time = scene.time;
     shadowMap(E.level >= 2 ? 1024 : 2048);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex.wood);
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tex.state);
-    if (scene.stateDirty !== false) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 8, 24, gl.RGBA, gl.UNSIGNED_BYTE, scene.state);
+    if (!scene.sky) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex.wood); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tex.state); }
+    if (!scene.sky && scene.stateDirty !== false) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 8, 24, gl.RGBA, gl.UNSIGNED_BYTE, scene.state);
     gl.activeTexture(gl.TEXTURE0);
     gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
 
@@ -618,8 +675,9 @@ void main() {
 
     // 2. Biển và đảo
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-    common(P.sea, cam, time);
-    gl.uniformMatrix4fv(P.sea.uInv, false, mat.inv(cam.vp));
+    const back = scene.sky ? P.sky : P.sea;
+    common(back, cam, time);
+    gl.uniformMatrix4fv(back.uInv, false, mat.inv(cam.vp));
     gl.bindVertexArray(emptyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -627,7 +685,13 @@ void main() {
     const refl = E.level === 0;
     const bu = P.board, pu = P.piece, boardMesh = mesh('board');
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
-    if (refl) {
+    if (scene.sky) { // hòn đảo bay và các ô đường đi là khối thật, không có mặt gỗ phản chiếu
+      common(pu, cam, time);
+      gl.uniform1f(pu.uClip, -99);
+      skinNow = null;
+      for (const it of scene.ground) drawItem(pu, it);
+    }
+    if (refl && !scene.sky) {
       gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
       gl.depthMask(false);
       common(bu, cam, time);
@@ -654,11 +718,13 @@ void main() {
 
     // 4. Bàn cờ
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    common(bu, cam, time);
-    gl.uniformMatrix4fv(bu.uM, false, I4); gl.uniform3f(bu.uIS, 1, 1, 1);
-    gl.uniform1i(bu.uMode, 0); gl.uniform1f(bu.uRefl, refl ? 1 : 0);
-    gl.bindVertexArray(boardMesh.vao);
-    gl.drawElements(gl.TRIANGLES, boardMesh.n, boardMesh.type, 0);
+    if (!scene.sky) {
+      common(bu, cam, time);
+      gl.uniformMatrix4fv(bu.uM, false, I4); gl.uniform3f(bu.uIS, 1, 1, 1);
+      gl.uniform1i(bu.uMode, 0); gl.uniform1f(bu.uRefl, refl ? 1 : 0);
+      gl.bindVertexArray(boardMesh.vao);
+      gl.drawElements(gl.TRIANGLES, boardMesh.n, boardMesh.type, 0);
+    }
 
     // 5. Bóng dưới chân, vòng sáng, chấm đi được
     const du = P.decal;
@@ -671,7 +737,7 @@ void main() {
 
     // 6. Cây cối, quân cờ, sao
     common(pu, cam, time);
-    gl.uniform1f(pu.uClip, GROUND - 0.005);
+    gl.uniform1f(pu.uClip, scene.sky ? -99 : GROUND - 0.005);
     skinNow = null;
     for (const it of scene.props) drawItem(pu, it);
     for (const it of scene.items) drawItem(pu, it);
@@ -709,7 +775,7 @@ void main() {
   // ===== Vẽ riêng một quân cờ (thẻ giới thiệu, nút đáp án) =====
   // Vẽ vào góc khung chung rồi chép sang khung 2D "out"; sau đó bàn cờ đang hiện phải được vẽ lại (E.onStolen)
   E.portrait = function (out, piece, yaw = 0, pose = {}) {
-    if (!E.ready) return false;
+    if (!loaded.has('chess')) return false;
     const S = out.width;
     const c = E.canvas, grow = c.width < S || c.height < S;
     if (grow) { c.width = Math.max(c.width, S); c.height = Math.max(c.height, S); width = c.width; height = c.height; }

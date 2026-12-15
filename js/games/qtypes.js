@@ -21,8 +21,8 @@
       const isText = q.optStyle === 'text' || (!q.optStyle && q.options.some((o) => String(o).length > 5));
       const cls = views ? 'pic' : q.optStyle && q.optStyle !== 'text' ? q.optStyle : isText ? 'text' : '';
       let locked = false;
-      const btns = q.options.map((o) => {
-        const b = h('button.opt', { class: cls, onclick: () => {
+      const btns = q.options.map((o, k) => {
+        const b = h('button.opt', { class: cls + (q.letters ? ' lettered' : ''), onclick: () => {
           if (locked || b.disabled) return;
           App.Sound.play('tap');
           api.submit(o);
@@ -31,6 +31,7 @@
           b.innerHTML = views[o];
           if (!q.noCap) b.appendChild(h('span.cap', String(o))); // noCap: hình không kèm chữ (bài nghe tiếng Anh)
         } else b.textContent = String(o);
+        if (q.letters) b.prepend(h('span.opt-l', 'ABCDEF'[k])); // đề thi: A. B. C. D. như trên giấy
         b.val = o;
         return b;
       });

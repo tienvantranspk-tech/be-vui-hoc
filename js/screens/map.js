@@ -118,6 +118,7 @@
       const cur = el.querySelector('.node.current');
       if (cur) setTimeout(() => cur.scrollIntoView({ block: 'center', behavior: 'smooth' }), 150);
       if (el.classList.contains('theme-chess') && App.Chess3D) App.Chess3D.warm(); // dựng sẵn bàn cờ 3D để vào bài là hiện ngay
+      if (el.classList.contains('theme-code') && App.Code3D) App.Code3D.warm();
     },
   };
 

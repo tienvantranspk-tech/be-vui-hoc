@@ -218,9 +218,8 @@
   for (const x of [-4.72, 4.72]) for (const z of [-4.72, 4.72]) FIT.push([x, 0, z], [x, -0.42, z]);
   for (const x of [-3.7, 0, 3.7]) FIT.push([x, 1.5, -3.5]);
   let camNow = null, aspect = 1;
-  function camera() {
-    const c = S.cam, mode = EYES[S.view && S.view.eye] || EYES['3d'];
-    const fov = mode.fov, el = c.el, az = c.az;
+  // Bàn cờ chiếm khoảng nào trong tầm nhìn khi đứng ở góc az, độ cao el
+  function frame(fov, el, az) {
     const f = [-Math.sin(az) * Math.cos(el), -Math.sin(el), -Math.cos(az) * Math.cos(el)];
     const r = [Math.cos(az), 0, -Math.sin(az)];
     const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
@@ -232,7 +231,18 @@
       x1 = Math.max(x1, px - tx * w); x0 = Math.min(x0, px + tx * w);
       y1 = Math.max(y1, py - ty * w); y0 = Math.min(y0, py + ty * w);
     }
-    let D = Math.max((x1 - x0) / (2 * tx), (y1 - y0) / (2 * ty)), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    return { f, r, u, dot, tx, ty, x0, x1, y0, y1, dx: (x1 - x0) / (2 * tx), dy: (y1 - y0) / (2 * ty) };
+  }
+  // Khung hình còn dư chiều cao thì đứng cao thêm một chút: các ô to hơn, quân hàng sau ít bị che, vẫn chừa một dải biển
+  function tiltUp() {
+    let el = 0.87;
+    while (el < 1) { const q = frame(EYES['3d'].fov, el + 0.01, 0); if (q.dy > q.dx * 0.895) break; el += 0.01; }
+    EYES['3d'].el = el;
+  }
+  function camera() {
+    const c = S.cam, mode = EYES[S.view && S.view.eye] || EYES['3d'], fov = mode.fov;
+    const { f, r, u, dot, ty, x0, x1, y0, y1, dx, dy } = frame(fov, c.el, c.az);
+    let D = Math.max(dx, dy), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     cy = lerp(cy, y0 + ty * D, 0.8); // còn dư chỗ theo chiều dọc thì chừa phía trên, để thấy biển
     if (c.focus > 0.001) { // tiến lại gần một ô (lúc chiếu hết)
       const p = [c.fx, 0.5, c.fz], k = c.focus;
@@ -464,6 +474,9 @@
         aspect = w / hh;
         V.w = w; V.h = hh;
         E.resize(w, hh);
+        const was = EYES['3d'].el;
+        tiltUp();
+        if (V.eye === '3d' && Math.abs(S.cam.tel - was) < 0.001) S.cam.tel = EYES['3d'].el;
       },
       toFlat() { B.setView('2d'); },
       home() { const go = EYES[V.eye]; S.cam.taz = 0; S.cam.tel = go.el; bReset.classList.remove('on'); wake(); },

@@ -742,6 +742,9 @@
     stars: 'Chạm vào quân, rồi chạm vào ô có chấm xanh để đi. Dừng ở ô có ⭐ là nhặt được sao!',
     reach: 'Ô ❓ nào quân đi một nước tới được thì chạm vào để đánh dấu ✔️.',
   };
+  // Bé đã nghe cách chơi hai lần thì thú cưng chỉ nói ngắn, đỡ chữ trên màn hình
+  const SHORT = { tap: 'Quân nào nhỉ?', move: 'Tới lượt bé!', stars: 'Nhặt hết ⭐ nào!', reach: 'Nhìn kĩ từng ô nhé!' };
+  const told = {};
 
   QT.chess = {
     render(q, area, api) {
@@ -750,13 +753,15 @@
       const msg = h('div.ch-msg');
       const petEl = App.UI.pet(App.Store.state.pet, 3.4, { grow: false });
       const coach = h('div.ch-coach', petEl, msg);
-      let board = null;
+      let board = null, screen = null;
       const ctx = {
         at: -1,
         pet: petEl,
         board(opts) {
           board = Board(C.parse(q.fen), opts);
           api.left.appendChild(h('div.q-visual', board.wrap));
+          screen = api.card.closest('.play');
+          if (screen) screen.classList.add('ch-wide'); // máy xoay ngang: bàn cờ chiếm trọn chiều cao, chữ dồn sang cột phải (css mục 18)
           if (can3D()) addViewButton(board);
           return board;
         },
@@ -791,13 +796,13 @@
       }
       coach.hidden = true;
       area.appendChild(coach);
-      if (COACH[q.mode]) ctx.say(COACH[q.mode]);
+      if (COACH[q.mode]) ctx.say((told[q.mode] = (told[q.mode] || 0) + 1) > 2 ? SHORT[q.mode] : COACH[q.mode]);
       const ctrl = MODES[q.mode](q, area, api, ctx);
       return {
         showResult(ok, v) { if (ctrl.showResult) ctrl.showResult(ok, v); ctx.cheer(ok); },
         retry: ctrl.retry || noop,
         reveal: ctrl.reveal || noop,
-        destroy() { if (ctrl.destroy) ctrl.destroy(); if (board) board.destroy(); api.card.classList.remove('ch-area'); },
+        destroy() { if (ctrl.destroy) ctrl.destroy(); if (board) board.destroy(); if (screen) screen.classList.remove('ch-wide'); api.card.classList.remove('ch-area'); },
       };
     },
     check(q, v) {

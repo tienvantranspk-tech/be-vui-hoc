@@ -166,6 +166,7 @@
       }),
       h('p.muted.ab-legend', 'Theo lịch dạy phổ biến của năm học 2026–2027; trường của bé có thể lệch. Chỉnh tuần học ở thẻ ⚙️ Cài đặt.')));
 
+    cards.push(examCard());
     cards.push(wide('💡 Gợi ý tuần này', h('ol.sugg', Rp.suggestions().map((x) => h('li', h('span.si', x.icon), x.text)))));
     return cards;
   }
@@ -221,12 +222,68 @@
     };
     cards.push(card('🎯 Kỹ năng (từ cần luyện nhất)', h('h4', '📗 Cơ bản'), skillRows('cb'), h('h4', '🔥 Nâng cao'), skillRows('nc')));
 
+    cards.push(examCard(subj));
     const mk = App.Store.state.mistakes.filter((m) => m.sid === subj).slice(0, 5);
     cards.push(wide(`📝 Câu sai gần đây – ${Rp.name(subj)}`,
       mk.length ? mk.map(mistakeRow) : empty('Không có câu sai nào đang chờ ôn. 🎉'),
       mk.length ? h('p.muted', { style: { marginTop: '.5rem' } }, 'Bé làm lại ở nút “🔁 Ôn lại câu sai” trên trang chủ.') : null));
     return cards;
   }
+  // ================= Thi thử cuối học kì (js/games/exam.js) =================
+  // one: chỉ một môn (thẻ Theo môn); không có: cả ba môn (thẻ Tổng quan)
+  function examCard(one) {
+    const ex = App.Store.state.exams || { best: {}, log: [] };
+    const X = App.Exam;
+    const sids = one ? [one] : ['toan', 'tv', 'ta'];
+    const log = ex.log.filter((x) => sids.includes(x.sid));
+    const cls = (s) => (s >= 9 ? 'good' : s >= 7 ? 'ok' : 'low');
+    const fmt = (t) => { const d = new Date(t); return `${d.getDate()}/${d.getMonth() + 1}`; };
+    const title = one ? `📝 Thi thử cuối học kì 1 – ${X.defs[one].name}` : '📝 Thi thử cuối học kì 1';
+    if (!log.length) {
+      return wide(title, empty(`Bé chưa làm đề nào. Có ${sids.reduce((s, x) => s + X.defs[x].count, 0)} đề giống đề kiểm tra ở lớp (và đề mới không giới hạn) ở nút “📝 Thi thử cuối học kì 1” trên trang chủ. Đề chấm thang điểm 10, chỉ ra phần bé còn yếu và cho ôn lại đúng chỗ đó.`));
+    }
+    const rows = sids.map((sid) => {
+      const mine = ex.log.filter((x) => x.sid === sid);
+      if (!mine.length) return h('div.p-row', h('div.lbl', `${X.defs[sid].name}`, h('small', 'Chưa làm đề nào')), chip('chưa có', 'none'));
+      const last3 = mine.slice(0, 3);
+      const avg = Math.round((last3.reduce((s, x) => s + x.score, 0) / last3.length) * 10) / 10;
+      const best = Math.max(...mine.map((x) => x.score));
+      const done = Object.keys(ex.best).filter((k) => k.startsWith(sid + '.')).length;
+      return h('div.p-row', h('div.lbl', X.defs[sid].name,
+        h('small', `${mine.length} lần làm · ${done}/${X.defs[sid].count} đề có số · cao nhất ${best} · lần gần nhất ${mine[0].score} điểm (${fmt(mine[0].t)})`)),
+        bar(avg * 10, avg >= 9 ? 'var(--good)' : avg >= 7 ? 'var(--toan)' : avg >= 5 ? 'var(--orange)' : 'var(--bad)'),
+        chip(`TB 3 lần gần: ${String(avg).replace('.', ',')}`, cls(avg)));
+    });
+    // Phần mất điểm nhiều nhất (gom các lần làm trong 30 ngày)
+    const since = Date.now() - 30 * 864e5;
+    const lostBy = {};
+    for (const x of log.filter((y) => y.t >= since)) for (const p of x.parts || []) {
+      const k = (one ? '' : X.defs[x.sid].name + ' · ') + p[0];
+      const o = lostBy[k] || (lostBy[k] = { got: 0, max: 0 });
+      o.got += p[1]; o.max += p[2];
+    }
+    const partRows = Object.entries(lostBy).map(([k, o]) => ({ k, p: o.max ? Math.round((o.got / o.max) * 100) : 0 })).sort((a, b) => a.p - b.p).slice(0, one ? 6 : 5);
+    const weakCount = {};
+    for (const x of log.filter((y) => y.t >= since)) for (const w of x.weak || []) weakCount[w] = (weakCount[w] || 0) + 1;
+    const weak = Object.entries(weakCount).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const spark = log.slice(0, 12).reverse();
+    return wide(title,
+      rows,
+      h('div.eh-spark.p-spark', spark.map((x) => h('i', { class: x.score >= 9 ? 's-top' : x.score >= 7 ? 's-good' : x.score >= 5 ? 's-ok' : 's-low', style: { height: x.score * 10 + '%' }, title: `${fmt(x.t)} · ${X.defs[x.sid].name} ${x.no ? 'Đề ' + x.no : 'đề mới'}: ${x.score} điểm` },
+        h('b', String(x.score)), one ? null : h('small', { class: 'theme-' + x.sid }, X.defs[x.sid].name.slice(0, 1))))),
+      partRows.length ? [h('h4', '📉 Tỉ lệ điểm từng phần (30 ngày qua, thấp nhất trước)'),
+        partRows.map((r) => h('div.p-row', h('div.lbl', r.k), bar(r.p, r.p >= 85 ? 'var(--good)' : r.p >= 65 ? 'var(--orange)' : 'var(--bad)'), chip(r.p + '%', r.p >= 85 ? 'good' : r.p >= 65 ? 'ok' : 'low')))] : null,
+      weak.length ? [h('h4', '🎯 Kĩ năng hay bị mất điểm'), h('div.chips', { style: { justifyContent: 'flex-start' } }, weak.map(([w, n]) => h('span.chip', `${w}${n > 1 ? ' · ' + n + ' lần' : ''}`)))] : null,
+      h('p.muted.ab-legend', 'Điểm ghi theo kiểu bài kiểm tra định kì ở tiểu học: số nguyên từ 1 đến 10. Sau mỗi đề, bé bấm “💪 Ôn chỗ chưa vững” để làm lại các dạng bị mất điểm.'));
+  }
+  // Trò chơi không cần màn hình cho từng thế giới của Đảo Lập Trình, để bố mẹ chơi cùng bé
+  const CODE_PLAY = {
+    t1: 'Bé ra lệnh, bố mẹ làm rô-bốt đi từ ghế tới cửa: “tiến 3 bước, sang phải 2 bước”. Đi sai thì bé tự sửa lệnh.',
+    t2: 'Bố mẹ kể sai một bước khi đánh răng hay gấp áo, bé tìm xem sai ở bước nào.',
+    t3: 'Hai người đứng đối mặt. Bố mẹ hỏi “Bên phải của mẹ là bên nào?”, bé xoay người lại để kiểm tra.',
+    t4: 'Cùng tìm những việc lặp lại: xỏ giày 2 lần, lên cầu thang 10 bậc, rồi nói gọn lại: “Lặp 10 lần: bước lên”.',
+    t5: 'Bé đọc từng lệnh “kẻ sang phải 2 ô, kẻ xuống 1 ô…”, bố mẹ vẽ trên giấy ô li. Xem hình có giống bé nghĩ không.',
+  };
   // Đảo Lập Trình: mục tiêu là rèn tư duy logic, nên xem bé có nghĩ trước khi chạy và tự sửa được lỗi không
   function viewCode() {
     const Rp = P();
@@ -242,6 +299,11 @@
       if (c.hints > c.solved) notes.push('Bé còn dựa nhiều vào gợi ý. Bố mẹ hỏi bé: “Bạn ấy dừng ở đâu? Thẻ nào làm bạn ấy đi lệch?” trước khi bấm gợi ý.');
       if (c.tidy >= c.solved * 0.7) notes.push('Bé thường tìm được đường ngắn nhất.');
     }
+    const done = (id) => { const t = c.topics.find((o) => o.topic.id === id); return t ? t.solved / t.total : 0; };
+    if (done('t3') >= 0.6) notes.push('Bé đã đi đúng khi bạn ấy quay sang hướng khác. Đây là việc khó ở tuổi này: phải đặt mình vào chỗ người khác để phân biệt trái, phải.');
+    if (done('t4') >= 0.6) notes.push('Bé đã biết tìm đoạn lặp lại và gom vào một vòng lặp. Đó là nhìn ra quy luật, cũng là cách bé học bảng nhân.');
+    if (done('t5') >= 0.6) notes.push('Bé đã tách được một hình thành từng nét nhỏ theo thứ tự.');
+    const now = c.topics.find((o) => o.solved && o.solved < o.total) || c.topics.find((o) => !o.solved);
     const hard = Object.entries(levels).filter(([, r]) => r.fails >= 4).length;
     if (hard) notes.push(`Có ${hard} màn bé phải chạy thử nhiều lần. Chạy thử nhiều lần là bình thường, không phải điểm yếu.`);
     return [
@@ -252,6 +314,7 @@
           tile(c.selfFix, 'lần tự sửa lỗi'),
           tile(c.hints, 'lần dùng gợi ý')),
         notes.map((t) => h('p.ab-note', t)),
+        now && CODE_PLAY[now.topic.id] ? h('p.ab-note', `👨‍👩‍👧 Chơi cùng bé, không cần máy (${now.topic.icon} ${now.topic.name}): ${CODE_PLAY[now.topic.id]}`) : null,
         h('p.muted', { style: { marginTop: '.4rem' } }, 'Không tính vào điểm các môn. Mục tiêu là rèn tư duy logic, không phải học thuộc lệnh. Chạy thử không bị trừ gì; ba sao dành cho lời giải ít thẻ nhất, không cần gợi ý.')),
       wide('🗂️ Các thế giới',
         h('div.topic-grid', Rp.topics('code').filter((t) => t.total).map((t) => h('div.topic-row',
@@ -531,7 +594,7 @@
   // ================= ⚙️ Cài đặt =================
   function viewSettings() {
     const st = App.Store.state;
-    const cards = [levelCard(), goalCard(), schoolWeekCard(), limitCard(), weekTextCard(), boardCard()];
+    const cards = [levelCard(), goalCard(), schoolWeekCard(), limitCard(), weekTextCard(), islandCard(), boardCard()];
     const all = st.mistakes.slice(0, 6);
     cards.push(card(`📝 Câu sai đang chờ ôn${st.mistakes.length ? ` (${R.mistakeCount()} câu)` : ''}`,
       all.length ? all.map((m) => { const row = mistakeRow(m); row.firstChild.prepend(P().icon(m.sid) + ' '); return row; }) : empty('Chưa có câu sai nào. Giỏi quá! 🎉'),
@@ -667,6 +730,25 @@
         lim ? h('div.p-actions', h('button.btn.small.orange', {
           onclick: () => { R.addExtraTime(15); App.Sound.play('coin'); App.UI.toast('✅ Đã cho bé thêm 15 phút hôm nay'); draw(); },
         }, '➕ Cho thêm 15 phút hôm nay')) : null,
+      ];
+    });
+  }
+
+  // ---- Bàn chơi của Đảo Lập Trình ----
+  function islandCard() {
+    const st = App.Store.state, C = App.Code;
+    const NOTE = {
+      '3d': 'Hòn đảo bay trên mây, thú cưng của bé tự đi theo các thẻ lệnh. Vuốt để nhìn quanh đảo, chạm vào cây, hoa, khinh khí cầu để xem chúng động đậy.',
+      top: 'Vẫn là hòn đảo 3D nhưng nhìn thẳng từ trên xuống: đếm ô dễ nhất, hợp khi bé mới chơi.',
+      '2d': 'Bàn ô vuông phẳng: nhẹ máy và đỡ tốn pin nhất.',
+    };
+    return liveCard((draw) => {
+      const now = C.viewMode();
+      return [
+        h('h3', '🤖 Đảo Lập Trình'),
+        C.can3D() ? chips(C.VIEWS.map(([id, , name]) => [id, name]), now, (id) => { st.settings.codeView = id; App.Store.save(); draw(); }) : null,
+        h('p.muted', { style: { marginTop: '.6rem' } }, C.can3D() ? NOTE[now] : 'Máy này không vẽ được hình 3D nên app dùng bàn phẳng. Các màn chơi vẫn đầy đủ.'),
+        C.can3D() ? h('p.muted', { style: { marginTop: '.4rem' } }, 'Trong màn chơi, bé cũng đổi được bằng nút 🎥 ở góc trên bên phải.') : null,
       ];
     });
   }

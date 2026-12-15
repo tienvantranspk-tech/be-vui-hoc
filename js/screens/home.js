@@ -78,6 +78,16 @@
             } }, h('span.tc-ico', App.Curriculum[sid].icon), h('span.tc-txt', h('b', x.stage.short), h('small', x.stage.name)), h('span.tc-go', done ? '⭐' : '▶'));
           }))));
       }
+      // Thi thử cuối học kì 1: hiện từ tuần 13 đến hết tuần 20 (khoảng một tháng trước và sau khi thi)
+      if (wk >= 13 && wk <= 20 || (st.exams && st.exams.log.length)) {
+        const log = (st.exams && st.exams.log) || [];
+        const last = log[0];
+        worlds.appendChild(h('button.review-card.exam-card', { onclick: () => { App.Sound.play('tap'); App.Router.go('exam', {}); } },
+          h('span.rc-ico', '📝'),
+          h('span.rc-text', h('b', 'Thi thử cuối học kì 1'),
+            h('small', last ? `Lần gần nhất: ${App.Exam.defs[last.sid].name} ${last.no ? 'Đề ' + last.no : 'Đề mới'} – ${last.score} điểm · luyện tiếp nhé!` : 'Toán · Tiếng Việt · Tiếng Anh – 56 đề giống đề ở lớp')),
+          h('span.rc-go', '▶')));
+      }
       // Bài đọc tuần này (bố mẹ gõ trong Góc phụ huynh)
       if (App.WeekText && App.WeekText.has()) {
         worlds.appendChild(h('button.review-card.weektext', { onclick: () => { App.Sound.play('tap'); App.Router.go('play', { subject: 'weektext' }); } },

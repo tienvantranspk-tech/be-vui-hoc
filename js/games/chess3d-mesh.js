@@ -432,6 +432,7 @@
   };
   M.prop = (name) => { const B = Builder(); PROPS[name](B); return B.done(); };
   M.STRIDE = STRIDE;
+  M.kit = { Builder, revolve, sdf, smin, smax, len3, sphere, ellipsoid, cone, ball, lerp, clamp, BODY, GOLD, EYE, ALT }; // Đảo Lập Trình 3D dùng chung (code3d-mesh.js)
   M.PIECES = Object.keys(PIECES);
   M.PROPS = Object.keys(PROPS);
 

@@ -7,6 +7,33 @@
   const PRAISE_ICON = ['🎉', '🌟', '👏', '🥳', '💯', '✨'];
   const TRY_AGAIN = ['Chưa đúng rồi, bé thử lại nhé!', 'Gần đúng rồi, thử lần nữa nào!', 'Bình tĩnh nghĩ lại nhé!'];
 
+  // ===== Thú cưng ngồi cạnh bài: nhắc cách làm khi đổi dạng bài, an ủi khi sai, vui khi đúng =====
+  const LEAD = {
+    choice: ['Đọc kĩ rồi chọn đáp án nhé!', 'Suy nghĩ thật kĩ rồi chọn nha!', 'Nhìn hết các đáp án rồi mới chọn nhé!'],
+    input: ['Tính xong thì gõ số vào nhé!', 'Bé nhẩm thật cẩn thận nha!'],
+    order: ['Chạm lần lượt cho đúng thứ tự nhé!'], match: ['Nối từng cặp cho đúng nha!'], sort: ['Xếp mỗi thẻ vào đúng nhóm nhé!'],
+    solve: ['Đọc đề, tìm xem bài hỏi gì rồi mới làm nhé!'], fill: ['Điền vào từng ô trống nhé!'], rows: ['Làm lần lượt từng dòng nha!'],
+    pick: ['Chạm chọn tất cả những cái đúng nhé!'], cloze: ['Chọn từ thích hợp điền vào chỗ trống nhé!'], trace: ['Tô thật khéo theo nét chữ nhé! ✏️'],
+    say: ['Bé đọc to lên nào! 🎤'], pettalk: ['Mình nói chuyện với nhau nhé! 💬'], sticks: ['Kéo que tính, bó 10 que thành 1 bó nhé! 🥢'],
+    pvblocks: ['Đếm khối trăm, thanh chục và khối lẻ nhé! 🧱'], groups: ['Xếp đồ vật thành các nhóm bằng nhau nhé! 🧺'],
+  };
+  const LEAD_VISUAL = {
+    vertical: 'Tính từ hàng đơn vị (bên phải) trước nhé!', clock: 'Kim ngắn chỉ giờ, kim dài chỉ phút nha! 🕒', digital: 'Đọc giờ trên đồng hồ số nhé!',
+    calendar: 'Nhìn thật kĩ tờ lịch nhé! 📅', balance: 'Cân lệch bên nào thì bên đó nặng hơn đó! ⚖️', balances: 'So sánh từng cái cân nhé! ⚖️',
+    listen: 'Nghe thật kĩ nhé! Bấm 🔊 để nghe lại. 👂', geo: 'Nhìn kĩ hình vẽ nhé! 📐', ruler: 'Đặt mắt nhìn đúng vạch thước nha! 📏',
+    tenframe: 'Mỗi khung có 10 ô đó!', blocks: 'Mỗi thanh là 1 chục nhé!', chat: 'Đọc đoạn hội thoại nhé! 💬',
+  };
+  const OOPS = ['Ồ, chưa đúng rồi! Xem gợi ý 💡 nhé!', 'Không sao, mình thử lại nha!', 'Gần đúng rồi đó! Nghĩ thêm chút nữa nào!', 'Bình tĩnh, bạn làm được mà! 💪'];
+  const EXAM_CHEER = ['Cố lên! Mình tin bạn! 💪', 'Bình tĩnh, đọc kĩ từng câu nha!', 'Câu nào khó thì bấm “Để sau” cũng được!', 'Bạn làm bài chăm chỉ quá! ✨', 'Làm xong nhớ kiểm tra lại nha!'];
+  const PET_TAP = ['Mình ở đây cổ vũ bạn nè! 💕', 'Cố lên! 💪', 'Bạn học giỏi quá đi!', 'Hihi, nhột quá! 😆', 'Học xong mình chơi nha! 🎈'];
+  const STREAK = { 3: '3 câu đúng liền! 🔥', 5: '5 câu liền! Bạn siêu quá! 🌟', 8: '8 câu liền! Không ai cản nổi! 🚀', 10: '10 câu liền! Vô địch luôn! 🏆' };
+  const leadFor = (q) => {
+    if (q.coach) return q.coach;
+    if (q.passage) return 'Đọc kĩ bài đọc trước nha! Bấm 🔊 để nghe đọc. 📖';
+    const v = q.visual && LEAD_VISUAL[q.visual.kind];
+    return v || pick(LEAD[q.type] || LEAD.choice);
+  };
+
   // Tạo bộ câu hỏi cho một chặng từ kế hoạch: plan = [[hàm tạo câu, số câu], …]
   // Trộn câu nâng cao (stage.adv) với câu cơ bản theo mức bố mẹ chọn: "tron" ≈ 3/10, "nang-cao" ≈ 5/10.
   // Câu nâng cao được đánh dấu lv = 'nc' để Góc phụ huynh đánh giá riêng.
@@ -40,7 +67,8 @@
     if (adv && (adv.cur.length || adv.prev.length)) {
       // Chặng theo bài: thêm câu nâng cao ở cuối (không bỏ phần nào của bài); chặng thường: thay một số câu cơ bản
       const k = stage.sections ? Math.max(1, Math.round(out.length * ratio * 0.6)) : Math.max(2, Math.round(out.length * ratio));
-      const drop = new Set(stage.sections ? [] : App.U.sample(out.map((_, i) => i), k));
+      // câu "cầm nắm" (q.keep) không bị thay
+      const drop = new Set(stage.sections ? [] : App.U.sample(out.map((_, i) => i).filter((i) => !out[i].keep), k));
       // ưu tiên dạng nâng cao của chủ đề đang học, không lặp một dạng khi còn dạng khác
       const cur = App.U.shuffle(adv.cur), prev = App.U.shuffle(adv.prev);
       out = out.filter((_, i) => !drop.has(i));
@@ -152,11 +180,34 @@
     start(root, opts) {
       const qs = opts.questions;
       const startedAt = Date.now();
+      const exam = !!opts.exam; // thi thử: không báo đúng / sai từng câu, chấm điểm khi nộp bài
+      let lastPart = null;
       let i = 0, attempts = 0, firstTry = 0, combo = 0, advFirstTry = 0; // advFirstTry: câu nâng cao làm đúng ngay
       let ctrl = null, slot = null, timer = null, busy = false, finished = false, rightCol = null, placeholder = '?';
       const area = h('div.q-area');
       const fb = h('div.feedback');
       root.append(area, fb);
+      let answersEl = null, lastKind = null;
+      // Thú cưng đồng hành (không có ở Đảo Lập Trình, Cờ Vua – các đảo đó có thú cưng 3D riêng)
+      const coach = opts.coach ? makeCoach() : null;
+      function makeCoach() {
+        const pet = App.Store.state.pet;
+        const petEl = App.UI.pet(pet, 4.4, { grow: false });
+        const bubble = h('div.coach-bubble');
+        const el = h('div.coach', petEl, bubble);
+        let t = null;
+        const say = (text, ms = 3600) => {
+          clearTimeout(t);
+          bubble.textContent = text;
+          el.classList.remove('talk');
+          void el.offsetWidth;
+          el.classList.add('talk');
+          t = setTimeout(() => el.classList.remove('talk'), ms);
+        };
+        petEl.addEventListener('click', () => { App.Sound.play('pop'); App.UI.petAnim(petEl, 'jump'); App.UI.hearts(petEl); say(pick(PET_TAP), 2200); });
+        root.appendChild(el);
+        return { el, petEl, say, hush: () => { clearTimeout(t); el.classList.remove('talk'); }, stop: () => clearTimeout(t) };
+      }
 
       function show() {
         const q = qs[i];
@@ -169,19 +220,16 @@
         area.scrollTop = 0;
         opts.bar.style.width = (i / qs.length) * 100 + '%';
         const lang = q.lang || 'vi';
+        if (exam && q.part !== lastPart) { lastPart = q.part; if (q.part) area.appendChild(h('div.ex-part', q.part, q.partNote ? h('small', q.partNote) : null)); }
         area.appendChild(h('div.q-head',
           h('button.icon-btn', { 'aria-label': 'Đọc đề', onclick: () => talk(speakText(q), lang) }, '🔊'),
-          q._no ? h('span.q-no', { 'aria-label': 'Bài ' + q._no }, String(q._no)) : null,
-          h('div.q-prompt', q.part && !q.tag ? h('span.q-part', q.part) : null, q.tag ? h('span.q-tag', q.tag) : null, q.prompt, q.sub ? h('div.q-sub', q.sub) : null)));
+          q._no ? h('span.q-no', { 'aria-label': (exam ? 'Câu ' : 'Bài ') + q._no }, String(q._no)) : null,
+          h('div.q-prompt', q.part && !q.tag && !exam ? h('span.q-part', q.part) : null, q.tag ? h('span.q-tag', q.tag) : null,
+            exam && q.pts != null ? h('span.q-pts', App.Exam.ptsText(q.pts)) : null, q.prompt, q.sub ? h('div.q-sub', q.sub) : null),
+          exam && !q._later && i < qs.length - 1 ? h('button.btn.small.white.ex-later', { onclick: later }, '⏭ Để sau') : null));
         const left = h('div.q-left');
         rightCol = h('div.q-right');
-        if (q.passage) {
-          // Bài đọc ngắn (đọc hiểu)
-          const read = () => App.Speech.speak(`${q.passage.title}. ${q.passage.text}`, 'vi');
-          left.appendChild(h('div.passage',
-            h('div.p-head', h('button.icon-btn', { 'aria-label': 'Đọc bài', onclick: read }, '🔊'), h('div.p-title', q.passage.title)),
-            h('div.p-text', q.passage.text)));
-        }
+        if (q.passage) left.appendChild(passageEl(q.passage, q.lang || 'vi')); // Bài đọc ngắn (đọc hiểu): chữ sáng theo giọng đọc
         if (q.visual) left.appendChild(h('div.q-visual', App.Visuals.render(q.visual)));
         slot = null;
         placeholder = q.slotPlaceholder || '?'; // câu hỏi về dấu câu: ô trống để trắng (vì "?" cũng là một đáp án)
@@ -196,8 +244,87 @@
         area.appendChild(h('div.q-body', { class: split ? 'split' : '' }, left, rightCol));
         ctrl = App.QTypes[q.type].render(q, answers, { submit, done, slot, card: area, left });
         // Tự đọc: cả đề (khi bật "Tự đọc đề bài"), hoặc chỉ phần cần nghe của bài nghe tiếng Anh
+        answersEl = answers;
+        if (coach) {
+          const kind = App.kindOf(q);
+          if (exam) {
+            if (i === 0) coach.say('Bắt đầu nào! Đọc kĩ từng câu nhé! ✍️', 3600);
+            else if (q.part && qs[i - 1].part !== q.part) coach.say(`Sang “${q.part}” rồi! Cố lên nhé! 💪`, 3600);
+            else if (i % 4 === 3) coach.say(pick(EXAM_CHEER), 3000);
+            else coach.hush();
+          } else if (kind !== lastKind) coach.say(leadFor(q));
+          else coach.hush();
+          lastKind = kind;
+        }
         const auto = App.Store.state.settings.autoRead || q.autoSpeak ? speakText(q) : q.autoSay;
         if (auto) setTimeout(() => { if (qs[i] === q && !finished) talk(auto, lang); }, 350);
+      }
+
+      // Bài đọc có chữ sáng theo giọng đọc (đọc kiểu karaoke): bé nhìn theo chữ sáng để đọc theo.
+      // Chạm vào một chữ: máy đọc riêng chữ đó. 🐢: đọc chậm.
+      function passageEl(p, lang) {
+        const words = [];
+        const body = h('div.p-text.karaoke');
+        const re = /(\S+)|(\s+)/g;
+        let m;
+        while ((m = re.exec(p.text))) {
+          if (m[2]) { body.appendChild(document.createTextNode(m[2])); continue; }
+          const w = m[1];
+          const sp = h('span.kw', w);
+          words.push([m.index, sp]);
+          sp.addEventListener('click', () => {
+            if (reading) return;
+            const clean = w.replace(/^[“"(]+|[.,!?:;…”")]+$/g, '');
+            if (!clean) return;
+            sp.classList.remove('tap'); void sp.offsetWidth; sp.classList.add('tap');
+            App.Speech.speak(clean, lang, { rate: 0.8 });
+          });
+          body.appendChild(sp);
+        }
+        const title = h('div.p-title', p.title);
+        let reading = false, cur = -1;
+        const btn = h('button.icon-btn', { 'aria-label': 'Đọc bài' }, '🔊');
+        const slow = h('button.icon-btn.p-slow', { 'aria-label': 'Đọc chậm' }, '🐢');
+        const reset = () => {
+          reading = false;
+          btn.textContent = '🔊';
+          body.classList.remove('on');
+          words.forEach(([, sp]) => sp.classList.remove('now', 'done'));
+          title.classList.remove('now');
+          cur = -1;
+        };
+        const mark = (i) => {
+          let k = cur < 0 ? 0 : cur;
+          if (k < words.length && words[k][0] > i) k = 0;
+          while (k + 1 < words.length && words[k + 1][0] <= i) k++;
+          if (k === cur) return;
+          for (let j = Math.max(0, cur); j < k; j++) { words[j][1].classList.remove('now'); words[j][1].classList.add('done'); }
+          if (cur > k) words.forEach(([, sp], j) => { sp.classList.toggle('done', j < k); sp.classList.remove('now'); });
+          cur = k;
+          const sp = words[k][1];
+          sp.classList.add('now');
+          title.classList.remove('now');
+          // giữ chữ đang đọc trong khung nhìn
+          const a = area.getBoundingClientRect(), r = sp.getBoundingClientRect();
+          if (r.bottom > a.bottom - 40 || r.top < a.top) sp.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        };
+        const start = (rate) => {
+          if (reading) { App.Speech.stop(); return; }
+          App.Sound.play('tap');
+          reset();
+          reading = true;
+          btn.textContent = '⏹';
+          body.classList.add('on');
+          title.classList.add('now');
+          const go = () => App.Speech.read(p.text, lang, { rate, onWord: mark, onEnd: () => setTimeout(reset, 600), onStop: reset });
+          // đọc tên bài trước, rồi mới đến bài
+          if (App.Speech.supported && App.Store.state.settings.voice !== false) {
+            App.Speech.read(p.title + '.', lang, { rate, onEnd: () => { if (reading) { go(); body.classList.add('on'); reading = true; } }, onStop: reset });
+          } else go();
+        };
+        btn.addEventListener('click', () => start());
+        slow.addEventListener('click', () => start(lang === 'en' ? 0.6 : 0.72));
+        return h('div.passage', h('div.p-head', btn, slow, title), body);
       }
 
       // Biểu thức to: dấu "?" đầu tiên là ô trả lời, {kg} {l} {cm} là đơn vị (chữ nhỏ hơn).
@@ -224,6 +351,7 @@
         const q = qs[i];
         if (q._ms == null) q._ms = Date.now() - q._t0;
         const ok = App.QTypes[q.type].check(q, value);
+        if (exam) { record(q, ok, value); return; }
         ctrl.showResult(ok, value);
         if (ok) { success(attempts === 0); return; }
         attempts++;
@@ -231,6 +359,8 @@
         updateCombo();
         App.Sound.play('wrong');
         App.UI.petAnim(opts.pet, 'oops');
+        if (answersEl) { answersEl.classList.remove('shake'); void answersEl.offsetWidth; answersEl.classList.add('shake'); }
+        if (coach) { App.UI.petAnim(coach.petEl, 'oops'); if (attempts < 2) coach.say(pick(OOPS), 2600); }
         busy = true;
         if (attempts < 2) {
           showHint(q);
@@ -255,7 +385,31 @@
         if (busy || finished) return;
         const q = qs[i];
         if (q._ms == null) q._ms = Date.now() - q._t0;
+        if (exam) { record(q, firstTryOk, null); return; }
         success(firstTryOk);
+      }
+
+      // Thi thử: ghi bài làm rồi sang câu sau (không báo đúng / sai)
+      function record(q, ok, value) {
+        busy = true;
+        q._ok = ok;
+        q._value = value;
+        q._frac = App.Exam.frac(q, value, ok);
+        App.Rewards.recordAnswer(q, ok);
+        App.Sound.play('pop');
+        const stamp = h('div.ex-stamp', '✍️ Đã ghi bài');
+        area.appendChild(stamp);
+        timer = setTimeout(next, 650);
+      }
+      // Câu khó: để làm sau cùng (mỗi câu một lần)
+      function later() {
+        if (busy || finished) return;
+        App.Sound.play('tap');
+        App.Speech.stop();
+        const q = qs.splice(i, 1)[0];
+        q._later = true;
+        qs.push(q);
+        show();
       }
 
       function success(firstTryOk) {
@@ -270,6 +424,16 @@
         App.Sound.play('correct');
         App.UI.petAnim(opts.pet, 'jump');
         if (combo >= 3 && combo % 3 === 0) App.UI.confetti(25);
+        if (coach) {
+          App.UI.petAnim(coach.petEl, 'jump');
+          if (firstTryOk) {
+            App.UI.hearts(coach.petEl);
+            // ngôi sao bay từ chỗ trả lời lên thanh tiến độ
+            const from = slot || answersEl;
+            if (from && from.isConnected && opts.bar.parentNode) App.UI.fly(from, opts.bar.parentNode, '⭐');
+          }
+          if (STREAK[combo]) coach.say(STREAK[combo], 2400);
+        }
         if (opts.onAnswer) opts.onAnswer(true, firstTryOk);
         showFeedback(true, q, firstTryOk);
         echo(q);
@@ -304,9 +468,16 @@
           : (ans ? 'Đáp án đúng: ' + ans : '') + (q.explain ? '\n' + q.explain : '');
         else if (!firstTryOk && q.explain) sub = q.explain;
         sub = sub.trim();
+        let fbPet = null;
+        if (coach) {
+          coach.hush();
+          fbPet = App.UI.pet(App.Store.state.pet, 3.6, { grow: false });
+          setTimeout(() => App.UI.petAnim(fbPet, good ? 'jump' : 'oops'), 120);
+        }
+        root.classList.add('fb-on');
         fb.append(
-          h('div.fb-ico', good ? pick(PRAISE_ICON) : '🤔'),
-          h('div.fb-text', h('div.fb-title', title), sub && h('div.fb-sub', sub)),
+          coach ? h('div.fb-ico.fb-pet', fbPet, h('span.fb-badge', good ? pick(PRAISE_ICON) : '🤔')) : h('div.fb-ico', good ? pick(PRAISE_ICON) : '🤔'),
+          h('div.fb-text', { class: coach && sub ? 'talk' : '' }, h('div.fb-title', title), sub && h('div.fb-sub', sub)),
           sub && h('button.icon-btn', { 'aria-label': 'Đọc lời giải', onclick: () => talk(q.sayExplain || speakPlain(sub), q.lang || 'vi') }, '🔊'),
           h('button.btn', { class: good ? 'green' : 'red', onclick: next }, 'Tiếp tục ▶'));
         void fb.offsetWidth; // ép trình duyệt vẽ lại để hiệu ứng trượt lên chạy được
@@ -319,6 +490,7 @@
         if (finished) return;
         clearTimeout(timer);
         fb.classList.remove('show');
+        root.classList.remove('fb-on');
         App.Speech.stop();
         i++;
         if (i >= qs.length) {
@@ -328,6 +500,7 @@
           const advTotal = qs.filter((x) => x.lv === 'nc').length;
           const sec = Math.min(3600, Math.round((Date.now() - startedAt) / 1000)); // thời gian làm cả chặng
           const total = qs.reduce((s, x) => s + (x.points ? x.points.n : 1), 0);
+          if (exam) { setTimeout(() => opts.onFinish({ qs, sec }), 350); return; }
           setTimeout(() => opts.onFinish({ total, firstTry, advTotal, advFirstTry, sec, result: qs[qs.length - 1].result }), 350);
         } else {
           setTimeout(show, 120);
@@ -348,6 +521,7 @@
         destroy() {
           finished = true;
           clearTimeout(timer);
+          if (coach) coach.stop();
           document.removeEventListener('keydown', onKey);
           if (ctrl && ctrl.destroy) ctrl.destroy();
           if (App.Engine.active === api) App.Engine.active = null;

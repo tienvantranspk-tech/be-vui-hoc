@@ -48,7 +48,7 @@ Muốn chuyển sang máy khác thì dùng **Sao lưu dữ liệu** trong Góc p
       mục tiêu tuần, báo cáo tuần lưu thành ảnh / gửi Zalo – xem mục [Góc phụ huynh](#góc-phụ-huynh).
 - [x] **Dạng bài bám sách giáo khoa và vở bài tập** (tháng 10/2026) – xem mục [Các dạng bài](#các-dạng-bài).
 - [x] **Đảo Lập Trình, bản đầu** (tháng 11/2026) – Thế giới 1–2, 30 màn, xem mục [Đảo Lập Trình](#đảo-lập-trình).
-- [ ] **Đảo Lập Trình, phần tiếp:** Thế giới 3 Quay hướng · Thế giới 4 Vòng lặp · Thế giới 5 Bút vẽ.
+- [x] **Đảo Lập Trình 3D và ba thế giới mới** (tháng 12/2026) – đảo bay trên mây, thú cưng 3D; Thế giới 3 Quay hướng, 4 Vòng lặp, 5 Bút vẽ (thêm 45 màn, tất cả 75 màn).
 - [x] **Đảo Cờ Vua, bản đầu** (tháng 11/2026) – Thế giới 1–2, 15 bài học, xem mục [Đảo Cờ Vua](#đảo-cờ-vua).
 - [x] **Đảo Cờ Vua 3D** (tháng 12/2026) – bàn cờ, quân cờ và hòn đảo 3D, hoạt cảnh riêng cho từng quân.
 - [x] **Đảo Cờ Vua, Sân đấu** (tháng 12/2026) – 6 trận đấu với thú cưng: ba trận nhỏ và ba ván cờ đầy đủ.
@@ -56,12 +56,27 @@ Muốn chuyển sang máy khác thì dùng **Sao lưu dữ liệu** trong Góc p
 
 ## Đảo Lập Trình
 
-Mục tiêu chính là rèn **tư duy logic**, không phải học thuộc lệnh. Bé xếp thẻ lệnh rồi bấm Chạy, thú cưng đi theo từng thẻ trên bàn ô.
+Mục tiêu chính là rèn **tư duy logic**, không phải học thuộc lệnh. Bé xếp thẻ lệnh rồi bấm Chạy, thú cưng đi theo từng thẻ trên một hòn đảo bay. Có 75 màn trong 5 thế giới:
 
-- **Ba kiểu màn:** tự xếp thẻ · sửa chương trình có lỗi · đoán ô bạn ấy sẽ dừng lại trước khi chạy.
+- **Thế giới 1 – Đi đúng thứ tự (15 màn):** xếp thẻ ⬆️⬇️⬅️➡️ để tới món ăn, nhặt xu trên đường.
+- **Thế giới 2 – Thám tử tìm lỗi (15 màn):** chương trình có sẵn bị sai, thừa hoặc thiếu một thẻ; bé tìm ra và sửa.
+- **Thế giới 3 – Quay hướng (15 màn):** chỉ có thẻ Tiến, Quay trái, Quay phải. Bé phải nghĩ theo hướng bạn ấy đang nhìn.
+- **Thế giới 4 – Vòng lặp (15 màn):** tìm đoạn đường lặp lại, cho vào thẻ 🔁 và chọn số lần. Số ô thẻ có hạn nên phải nhìn ra quy luật.
+- **Thế giới 5 – Bút vẽ (15 màn):** mỗi bước đi để lại một nét. Vẽ theo mẫu, đoán bức tranh, sửa bức tranh, cuối cùng là tranh tự do.
+
+Cách chơi và cách tính sao:
+
+- **Các kiểu màn:** tự xếp thẻ · sửa chương trình có lỗi · đoán ô bạn ấy sẽ dừng lại · đoán bức tranh sẽ vẽ ra · vẽ tự do.
+- **Dải thẻ:** chạm vào một thẻ rồi chọn thẻ mới để chen vào ngay sau; 🗑️ bỏ thẻ đang chọn. Trong vòng lặp, chạm số màu tím để đổi số lần, chạm ↪ để ra ngoài.
 - **Chạy thử không bị trừ gì.** Ba sao dành cho lời giải ít thẻ nhất, không cần gợi ý. Gợi ý chỉ mở sau hai lần chạy chưa được.
 - **Không tính vào điểm các môn.** Góc phụ huynh › Theo môn › Lập trình cho biết số màn đúng ngay lần chạy đầu, số lần tự sửa lỗi, số lần dùng gợi ý.
-- **Thêm màn mới:** sửa dữ liệu trong `js/subjects/laptrinh.js` (kí hiệu bản đồ ở đầu `js/games/code-core.js`).
+- **Trò chơi không cần máy:** cũng ở thẻ Lập trình, app gợi ý một trò bố mẹ chơi cùng bé, hợp với thế giới bé đang học.
+- **Đảo bay 3D:** nút 🎥 đổi giữa **3D → nhìn từ trên cao → 2D** (bố mẹ cũng chọn được ở Góc phụ huynh › Cài đặt). Vuốt để nhìn quanh đảo, thả tay thì đảo tự về góc cũ
+  để trái, phải không bị đảo lộn. Máy không vẽ được 3D thì app tự dùng bàn 2D.
+- **Hoạt cảnh:** đụng cây thì choáng váng, gặp nước thì rơi tõm rồi rũ lông, hụt mép đảo thì rơi xuống mây và được khinh khí cầu đưa về.
+  Chạm vào cây, hoa, cối xay gió, khinh khí cầu để xem chúng động đậy. Máy bật "Giảm chuyển động" thì app bớt hoạt cảnh.
+- **Thêm màn mới:** sửa dữ liệu trong `js/subjects/laptrinh.js` (kí hiệu bản đồ và các thẻ ở đầu `js/games/code-core.js`).
+  Hình 3D của đảo và thú cưng: `js/games/code3d-mesh.js`; hoạt cảnh và máy quay: `js/games/code3d.js`.
 
 ## Đảo Cờ Vua
 
@@ -84,6 +99,8 @@ thú cưng của bé đứng cạnh bàn cờ nói lời dẫn và giải thích
   chạm các ô ❓ quân đi tới được · chạm vào quân cờ · chọn đáp án · **đi một nước** để ăn quân, chiếu, thoát chiếu, chiếu hết.
 - **Bàn cờ 3D:** quân cờ, bàn gỗ và hòn đảo đều là hình khối thật. Nút 🎥 trong bài học đổi giữa **3D → nhìn từ trên cao → 2D**
   (bố mẹ cũng chọn được ở Góc phụ huynh › Cài đặt). Vuốt ngoài quân cờ để xoay bàn, bấm 🎯 để về góc nhìn ban đầu.
+- **Bàn cờ là chính, chữ là phụ:** máy xoay ngang thì bàn cờ chiếm trọn chiều cao, khoảng 70% màn hình; đề bài, lời thú cưng, đáp án và nút gom vào một cột bên phải.
+  Hướng dẫn cách chơi chỉ nói đủ hai lần đầu, sau đó thú cưng nói ngắn. Máy dựng đứng thì bàn cờ rộng hết bề ngang.
 - **Hoạt cảnh:** mỗi quân có kiểu đi và trò nghịch riêng (Mã phi qua đầu quân khác, Xe lao thẳng…); quân bị ăn văng xuống biển rồi nổi bập bềnh;
   Vua run khi bị chiếu, ngã khi bị chiếu hết; Tốt hóa Hậu có pháo hoa. Chạm vào quân cờ, cây, thuyền để xem chúng phản ứng.
   Máy bật "Giảm chuyển động" thì app bớt hoạt cảnh.
@@ -115,6 +132,29 @@ Mỗi câu có ô số thứ tự như trong vở (1, 2, 3…); app tự xếp �
   ở Góc phụ huynh (mỗi sao 3 xu). Tắt được ở ⚙️ Cài đặt.
 - **📖 Bài đọc tuần này:** bố mẹ gõ vài câu trong bài đọc của bé (⚙️ Cài đặt), app tạo bài điền từ, sắp xếp câu, đọc to.
 - **📅 Tuần này ở lớp:** trang chủ hiện bài lớp đang học ở cả ba môn, bấm là vào đúng bài đó.
+- **🥢 Toán cầm nắm** (`js/subjects/toan-camnam.js`): **que tính** (lấy đủ số que, bó 10 que thành 1 chục; gộp hai nhóm rồi bó lại – cộng có nhớ;
+  bớt que, thiếu que lẻ thì tháo bó – trừ có nhớ), **khối trăm – thanh chục – khối lẻ** (xếp số có ba chữ số, đủ 10 thì đổi lên hàng trên),
+  **chia đồ vào đĩa / cho các bạn** (phép nhân: mỗi đĩa bằng nhau; phép chia: chia đều). Có trong Bài 1, 7, 8, 11, 12, 19–24, 33, 37–45, 48–54.
+- **💬 Trò chuyện với thú cưng** (`js/subjects/tienganh-talk.js`): mỗi Unit 3 đoạn hội thoại; thú cưng nói tiếng Anh (có hình), bé chọn câu đáp,
+  thú cưng đáp lại. Nghĩa tiếng Việt ẩn sẵn (bấm 🇻🇳 Nghĩa), sai thì hiện nghĩa câu của thú cưng. Có trong Lesson 3 mỗi Unit, Fun time và Review.
+- **📖 Chữ sáng theo giọng đọc:** mọi bài đọc (Tiếng Việt, đề thi) có chữ sáng lần lượt theo giọng đọc để bé đọc theo; 🐢 đọc chậm;
+  chạm một chữ để nghe riêng chữ đó. Máy không báo vị trí chữ thì app tự ước lượng theo thời gian.
+- **Màn học sinh động** (Toán, Tiếng Việt, Tiếng Anh): nền theo đảo của môn, trang bài như tờ giấy, thú cưng ngồi góc dưới nhắc cách làm khi đổi
+  dạng bài, an ủi khi sai, vui khi đúng (chạm vào thú cưng để nó cổ vũ); bảng lời giải do thú cưng "nói"; sao bay lên thanh tiến độ khi đúng ngay.
+
+## Thi thử cuối học kì 1
+
+Nút **📝 Thi thử cuối học kì 1** trên trang chủ (hiện từ tuần 13 đến tuần 20, hoặc khi bé đã làm đề). Code: `js/games/exam.js` (chấm điểm, các màn),
+`js/subjects/dethi.js` (ma trận đề), `js/subjects/tiengviet-thi.js` (16 bài đọc mới, 12 đoạn văn, 12 bài nghe – viết).
+- **56 đề có số:** Toán 20 đề (16 câu: 6 câu trắc nghiệm A–D, đặt tính, tính, so sánh, bài giải, câu vận dụng), Tiếng Việt 16 đề (mỗi đề một bài
+  đọc mới: đọc hiểu, Đ/S, gạch dưới từ, mẫu câu; luyện từ và câu; nghe – viết; viết đoạn; đọc thành tiếng cho bố mẹ chấm, không tính điểm),
+  Tiếng Anh 20 đề (Unit 1–8: Listening, Reading, Writing). Đề có số luôn ra cùng một bộ câu (để làm lại so điểm); **Đề mới** thì mỗi lần một khác.
+- **Làm như đi thi:** không báo đúng / sai từng câu, câu khó bấm **⏭ Để sau**, có đồng hồ. Chấm thang 10, câu nhiều ô được điểm từng phần;
+  điểm ghi như bài kiểm tra định kì (số nguyên 1–10).
+- **Sau khi nộp:** điểm, sao, xu, điểm từng phần, **Cần ôn thêm** (kĩ năng bị mất điểm), **Xem lại bài** (bé trả lời gì, đáp án đúng, lời giải),
+  **💪 Ôn chỗ chưa vững** (mỗi câu sai tạo 2 câu mới cùng dạng), **Làm lại đề này**.
+- **Góc phụ huynh:** thẻ "📝 Thi thử cuối học kì 1" ở Tổng quan (cả 3 môn) và ở Theo môn: số lần làm, điểm trung bình 3 lần gần nhất,
+  biểu đồ điểm, tỉ lệ điểm từng phần, kĩ năng hay bị mất điểm.
 
 ## Mức độ câu hỏi
 

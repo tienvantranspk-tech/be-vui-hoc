@@ -7,8 +7,9 @@
   App.Screens.result = {
     render(p) {
       const { reward } = p;
-      const review = p.subject === 'review' || p.subject === 'weektext'; // vừa ôn lại câu sai / luyện bài đọc tuần này
+      const review = p.subject === 'review' || p.subject === 'weektext' || p.subject === 'examfix'; // vừa ôn lại câu sai / luyện bài đọc tuần này / ôn sau đề thi
       const weektext = p.subject === 'weektext';
+      const examfix = p.subject === 'examfix';
       const sub = review ? null : App.Curriculum[p.subject];
       const st = App.Store.state;
       const titles = { 3: 'Xuất sắc! 🏆', 2: 'Giỏi lắm! 🎉', 1: 'Hoàn thành! 👍' };
@@ -39,12 +40,12 @@
       const lost = !!game && game.res !== 'win'; // chưa thắng: mời đấu lại trước, chưa vội sang trận khó hơn
       const opened = review || lost ? [] : R.opens(sub, R.key(p.subject, p.topic, p.stage));
       const next = review ? null : R.nextStage(sub, R.key(p.subject, p.topic, p.stage));
-      const title = weektext ? 'Luyện bài đọc xong! 📖' : review ? (reward.left ? 'Ôn tập xong! 💪' : 'Sửa hết lỗi rồi! 🏆') : titles[reward.stars];
-      const subText = weektext ? `Bé làm đúng ngay ${p.firstTry}/${p.total} bài.` : review
+      const title = weektext ? 'Luyện bài đọc xong! 📖' : examfix ? 'Ôn xong chỗ chưa vững! 💪' : review ? (reward.left ? 'Ôn tập xong! 💪' : 'Sửa hết lỗi rồi! 🏆') : titles[reward.stars];
+      const subText = weektext ? `Bé làm đúng ngay ${p.firstTry}/${p.total} bài.` : examfix ? `Bé làm đúng ngay ${p.firstTry}/${p.total} câu. Giờ thử làm lại đề nhé!` : review
         ? `Bé sửa đúng ${p.firstTry}/${p.total} câu.` + (reward.left ? ` Còn ${reward.left} câu cần ôn thêm.` : ' Không còn câu sai nào nữa! 🎉')
         : subs[reward.stars];
 
-      const el = h('div.screen.result', { class: 'theme-' + p.subject },
+      const el = h('div.screen.result', { class: 'theme-' + (examfix ? App.Exam.fixSid : p.subject) },
         h('div.result-stars', [1, 2, 3].map(() => h('span.st', '⭐'))),
         h('div.result-title', title),
         h('div.result-sub', subText),
@@ -63,7 +64,8 @@
         review
           ? h('div.result-actions',
             h('button.btn.white', { onclick: () => App.Router.home() }, '🏠 Trang chủ'),
-            !weektext && reward.left ? h('button.btn.orange', { onclick: () => App.Router.go('play', { subject: 'review' }, { replace: true }) }, '🔁 Ôn tiếp') : null)
+            examfix ? h('button.btn.green', { onclick: () => App.Router.go('exam', { subject: App.Exam.fixSid }, { replace: true }) }, '📝 Làm đề tiếp') : null,
+            !weektext && !examfix && reward.left ? h('button.btn.orange', { onclick: () => App.Router.go('play', { subject: 'review' }, { replace: true }) }, '🔁 Ôn tiếp') : null)
           : h('div.result-actions',
             h('button.btn', { class: lost ? 'green' : 'white', onclick: () => App.Router.go('play', pick(p), { replace: true }) }, game ? '🔁 Đấu lại' : '🔁 Chơi lại'),
             h('button.btn.orange', { onclick: () => toMap(p.subject) }, '🗺️ Bản đồ'),

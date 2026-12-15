@@ -314,7 +314,7 @@
         promo: me ? `Tốt của ${kid} tới hàng cuối trước!` : `Tốt của ${pet} tới hàng cuối trước rồi.`,
         all: me ? `${Kid} ăn hết quân của ${pet} rồi!` : `${Pet} ăn hết quân của ${kid} rồi.`,
         stuck: 'Tốt hai bên chặn nhau, không ai đi được nữa.',
-        points: `Hết ${rule.turns} lượt: ${kid} được ${p.w} điểm, ${pet} được ${p.b} điểm.`,
+        points: `${g.moves.length < rule.turns * 2 ? 'Không còn nước đi' : `Hết ${rule.turns} lượt`}: ${kid} được ${p.w} điểm, ${pet} được ${p.b} điểm.`,
         mate: me ? 'Chiếu hết! Vua đen không còn đường chạy.' : `Chiếu hết! Vua của ${kid} không còn đường chạy.`,
         stalemate: `${g.pos.turn === 'b' ? Pet : Kid} hết nước đi nhưng Vua không bị chiếu, nên hòa.`,
         noqueen: 'Mất Hậu rồi nên không chiếu hết được nữa.',

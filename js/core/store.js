@@ -32,6 +32,8 @@
       // Đấu với thú cưng (mỗi trận một id x1…): games → { n, w (thắng), d (hòa), l (thua), lv (mức của thú cưng), run, hints, undos, best, last, t }
       //   saved: ván đang dở { kind, lv, fen, moves, hints, undos, t } · guard: kiểu trận → có bật tô đỏ ô bị canh không
       chess: { skills: {}, games: {}, saved: {}, guard: {} },
+      // Thi thử cuối học kì: best { 'toan.3': điểm cao nhất của Đề 3 }, log: các lần làm bài { t, sid, no, score, raw, sec, n, ok, parts, weak }
+      exams: { best: {}, log: [] },
       // Bài đọc tuần này do bố mẹ gõ (lấy từ sách của bé): { title, text, at }
       weekText: null,
       streak: { cur: 0, best: 0, last: null },
@@ -39,8 +41,9 @@
       // level: 'co-ban' (chỉ câu theo sách giáo khoa) | 'tron' (xen khoảng 3/10 câu nâng cao) | 'nang-cao' (xen khoảng 5/10)
       // goalDays, goalMin: mục tiêu mỗi tuần học mấy ngày, mỗi ngày mấy phút · weekShift: chỉnh lệch tuần học so với lịch ước tính
       // chessView: bàn cờ ở Đảo Cờ Vua – '3d' (nhìn nghiêng) | 'top' (3D nhìn từ trên cao) | '2d'
+      // codeView: bàn chơi ở Đảo Lập Trình – '3d' (đảo bay) | 'top' (nhìn từ trên cao) | '2d'
       // parentTasks: có xen nhiệm vụ cùng bố mẹ (ghi âm đọc bài, viết vào vở) vào các bài Tiếng Việt hay không
-      settings: { sound: true, voice: true, autoRead: false, unlockAll: false, dailyLimit: 0, level: 'tron', goalDays: 5, goalMin: 20, weekShift: 0, parentTasks: true, chessView: '3d' },
+      settings: { sound: true, voice: true, autoRead: false, unlockAll: false, dailyLimit: 0, level: 'tron', goalDays: 5, goalMin: 20, weekShift: 0, parentTasks: true, chessView: '3d', codeView: '3d' },
     };
   }
   // Nâng cấp dữ liệu cũ: bản 1 mặc định "chỉ cơ bản" → bản 2 mặc định trộn câu cơ bản với câu nâng cao
