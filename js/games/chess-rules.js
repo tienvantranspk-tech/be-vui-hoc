@@ -4,7 +4,7 @@
      fight – Vài quân mỗi bên, không có Vua: ăn hết quân của bạn, hoặc sau 15 lượt ai nhiều điểm hơn thì thắng
      mate  – Hậu và Vua đấu với một Vua: chiếu hết trong 30 nước
      full  – Ván cờ đầy đủ, đúng luật cờ vua
-   Mức của thú cưng (lv 1–3, có cả 1,5 và 2,5) vừa quyết định cách đi của nó (js/games/chess-bot.js), vừa quyết định số quân ở các trận nhỏ. */
+   Mức của thú cưng (lv 0–3, có cả mức lẻ như 0,5 hay 1,75) vừa quyết định cách đi của nó (js/games/chess-bot.js), vừa quyết định số quân ở các trận nhỏ. */
 (function (App) {
   'use strict';
   const C = App.Chess;
@@ -59,13 +59,18 @@
     },
   };
 
+  // Cách bày quân theo mức. Tốt đấu Tốt và Trận ăn quân: tới mức 2,5 mới thêm quân cho thú cưng (trước đó thú cưng giỏi lên bằng cách đi khôn hơn)
+  const setupLv = (kind, lv) => kind === 'mate' ? Math.min(3, Math.max(1, Math.floor(lv))) : lv >= 3 ? 3 : lv >= 2.5 ? 2 : 1;
+  // Số lần thú cưng nhắc "Khoan đã!" mỗi ván: mức thấp nhắc mãi, mức cao nhắc ít dần
+  G.warnLimit = (g) => g.lv < 1.5 ? Infinity : (4 - Math.floor(g.lv)) * (g.kind === 'full' ? 2 : 1);
+
   // ===== Một ván đấu =====
   // { kind, lv, fen (lúc bày quân), pos, moves: [uci], caps: { w: quân bé ăn được, b: quân thú cưng ăn được }, seen, quiet, snaps }
   const keyOf = (pos) => pos.turn + pos.b.map((p) => p || '.').join('');
   const snap = (g) => ({ pos: g.pos, n: g.moves.length, caps: { w: g.caps.w.slice(), b: g.caps.b.slice() }, seen: { ...g.seen }, quiet: g.quiet });
 
   G.start = function (kind, lv = 1, fen = null) {
-    const f = fen || SETUP[kind](Math.floor(lv));
+    const f = fen || SETUP[kind](setupLv(kind, lv));
     const pos = C.parse(f);
     const g = { kind, lv, fen: f, pos, moves: [], caps: { w: [], b: [] }, seen: {}, quiet: 0, snaps: [] };
     g.seen[keyOf(pos)] = 1;

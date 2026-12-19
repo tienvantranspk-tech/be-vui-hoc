@@ -6,7 +6,8 @@
      reach  – chạm các ô ❓ mà quân đi tới được, rồi bấm Kiểm tra
      tap    – chạm vào một quân cờ (ví dụ "quân nào đang chiếu Vua?")
      ask    – chọn đáp án, có bàn cờ minh họa (hoặc đáp án là hình quân cờ)
-     move   – đi một nước để đạt mục tiêu (ăn quân, chiếu, chiếu hết, thoát chiếu…)
+     move   – đi một nước để đạt mục tiêu (ăn quân, chiếu, chiếu hết, thoát chiếu, nhập thành, bảo vệ quân…)
+     mateIn – chiếu hết trong vài nước: bé đi quân trắng, Vua đen của thú cưng chạy (bài hai Xe leo thang)
      game   – đấu một ván với thú cưng (js/games/chess-match.js)
    Bàn cờ có hai cách hiển thị: 3D (js/games/chess3d.js, mặc định) và 2D (View2D trong tệp này; dùng khi máy không chạy được 3D
    hoặc khi bé / bố mẹ chọn). Mọi dạng bài chỉ làm việc với Board(), không cần biết đang là 3D hay 2D.
@@ -681,6 +682,16 @@
         if (esc) { board.mark(esc.to, 'hl'); return 'Mới chiếu thôi, Vua đen vẫn chạy được (ô vàng).'; }
       }
       if (q.goal === 'best' && m.cap) return `${C.NAME[C.typeOf(m.cap)]} chưa phải quân quý nhất.`;
+      // Quân vừa đi đứng vào ô quân đen ăn được: chỉ cho bé thấy quân đen đó
+      const eaten = () => {
+        const hunter = C.attackers(next, m.to, opp)[0];
+        if (hunter == null || hunter < 0) return '';
+        board.mark(hunter, 'hl');
+        return `Ô đó ${C.NAME[C.typeOf(next.b[hunter])]} đen ăn được quân của bé (ô vàng)!`;
+      };
+      if (q.goal === 'defend' && m.from === C.sq(q.target)) return 'Lần này để nguyên quân bị dọa, đưa một quân khác tới bảo vệ nó nhé!';
+      if (['list', 'flee', 'defend', 'save'].includes(q.goal)) { const e = eaten(); if (e) return e; }
+      if (q.goal === 'list' && q.miss) return q.miss;
       const check = C.inCheck(next, opp);
       return {
         capture: 'Nước này chưa ăn quân đen nào.',
@@ -690,6 +701,10 @@
         mate: check ? 'Mới chiếu thôi, Vua đen vẫn thoát được.' : 'Nước này chưa chiếu Vua đen. Chiếu hết thì trước hết phải chiếu đã!',
         escapeCapture: 'Nước này chưa ăn quân đang chiếu (ô tô vàng).',
         escapeBlock: 'Hãy đưa một quân trắng (không phải Vua) vào giữa Vua và quân đang chiếu.',
+        castle: 'Nước này chưa phải nhập thành. Chạm Vua, rồi chạm ô cách Vua 2 ô về phía Xe nhé!',
+        enPassant: 'Tốt trắng đi chéo tới ô ngay sau lưng Tốt đen vừa đi 2 ô nhé!',
+        defend: 'Quân bị dọa vẫn chưa có quân trắng nào bảo vệ.',
+        save: 'Quân bị dọa vẫn chưa an toàn: chạy nó đi, hoặc đưa quân khác tới bảo vệ.',
       }[q.goal] || '';
     }
     return {
@@ -735,15 +750,124 @@
     };
   };
 
+  // ---- Chiếu hết trong q.n nước: bé đi quân trắng, Vua đen (thú cưng) chạy cách khó bắt nhất ----
+  // q.line: lời giải soạn sẵn (nước trắng, nước đen, … dạng 'a1a7'), dùng khi bé làm sai hai lần
+  MODES.mateIn = (q, area, api, ctx) => {
+    const start = C.parse(q.fen);
+    const board = ctx.board();
+    let pos = start, used = 0, busy = false, locked = false, alive = true, first = true, run = 0;
+    const count = h('div.ch-count');
+    const bReset = h('button.btn.white.ch-tool', { type: 'button', 'aria-label': 'Làm lại', onclick: () => { if (busy || locked) return; App.Sound.play('tap'); reset(true); } }, '↩️ Làm lại');
+    area.append(count, h('div.ch-tools', bReset));
+    const drawCount = () => { count.textContent = `👣 Nước thứ ${Math.min(used + 1, q.n)} / ${q.n}`; };
+    function reset(manual) {
+      run++;
+      pos = start; used = 0; busy = false;
+      board.clear('no', 'hl', 'mate');
+      board.draw(pos);
+      drawCount();
+      if (manual) ctx.say('Bàn cờ đã về như lúc đầu.');
+    }
+    // Nước chạy của Vua đen: nước mà bé khó chiếu hết nhất (tính trước đủ số nước bé còn lại)
+    function reply(p) {
+      const left = q.n - used;
+      const list = App.ChessBot.rank(C.fen(p), { depth: Math.min(5, 2 * left) });
+      if (!list.length) return null;
+      const best = list[0];
+      return C.legal(p, best.from).find((m) => m.to === best.to) || null;
+    }
+    function fail(text) {
+      locked = true; busy = false;
+      q.hint = text;
+      api.submit('fail');
+    }
+    const mover = Mover(board, {
+      enabled: () => !busy && !locked,
+      movesOf: (i) => (pos.b[i] && C.colorOf(pos.b[i]) === 'w' ? C.legal(pos, i) : null),
+      onBadTap: (i) => { if (pos.b[i] && C.colorOf(pos.b[i]) === 'b') ctx.say(`Vua đen là của ${App.Store.state.pet.name}. Bé đi quân trắng nhé!`, true); },
+      onMove: async (m) => {
+        const my = run;
+        busy = true;
+        used++;
+        moveSound(board, m);
+        const next = C.make(pos, m);
+        await board.move(m, next);
+        if (!alive || my !== run) return;
+        pos = next;
+        if (C.isMate(pos)) { locked = true; busy = false; api.submit('mate'); return; }
+        if (C.isStalemate(pos)) { fail('Ối! Vua đen hết đường đi mà không bị chiếu: ván cờ hòa mất. Nhớ chừa cho Vua đen một ô nhé!'); return; }
+        if (used >= q.n) { fail(`Đã đi ${q.n} nước mà Vua đen vẫn chưa bị chiếu hết. Hai Xe thay nhau đi lên như leo thang nhé!`); return; }
+        drawCount();
+        await sleep(380);
+        if (!alive || my !== run) return;
+        const r = reply(pos);
+        if (!r) { fail('Vua đen không còn nước đi.'); return; }
+        const after = C.make(pos, r);
+        await board.move(r, after);
+        if (!alive || my !== run) return;
+        pos = after;
+        if (r.cap) {
+          board.mark(r.to, 'no');
+          fail(`Ối! Vua đen ăn mất ${C.NAME[C.typeOf(r.cap)]} rồi. Xe phải đứng xa Vua đen nhé!`);
+          return;
+        }
+        busy = false;
+        ctx.say(`${App.Store.state.pet.name} chạy Vua tới ô ${C.nameOf(r.to)}. Tới lượt bé!`);
+      },
+    });
+    reset();
+    if (q.tip) ctx.say(q.tip);
+    return {
+      showResult(ok) {
+        if (first) { record(q.skill, ok); first = false; }
+        if (ok) {
+          const k = C.kingOf(pos, 'b');
+          board.mark(k, 'mate');
+          setTimeout(() => { if (alive) board.topple(k); }, 350);
+          ctx.say('🏆 Chiếu hết! Hai Xe leo thang giỏi quá!');
+        } else if (q.hint) ctx.say(q.hint, true, true);
+      },
+      // Để bé kịp nhìn chuyện vừa xảy ra (Vua đen ăn Xe, hòa…) rồi mới bày lại bàn cờ
+      retry() {
+        const my = ++run;
+        setTimeout(() => { if (!alive || my !== run) return; locked = false; reset(); ctx.say('Bé thử lại nhé!'); }, 1400);
+      },
+      async reveal() {
+        locked = true; busy = true;
+        const my = ++run;
+        pos = start;
+        board.clear('no', 'hl', 'mate');
+        board.draw(pos);
+        await sleep(500);
+        for (const u of q.line || []) {
+          if (!alive || my !== run) return;
+          const m = C.find(pos, u);
+          if (!m) break;
+          board.mark(m.from, 'ok');
+          await sleep(450);
+          if (!alive || my !== run) return;
+          const next = C.make(pos, m);
+          await board.move(m, next);
+          pos = next;
+          board.clear('ok');
+          await sleep(350);
+        }
+        if (alive && my === run && C.isMate(pos)) { const k = C.kingOf(pos, 'b'); board.mark(k, 'mate'); setTimeout(() => { if (alive) board.topple(k); }, 350); }
+      },
+      destroy() { alive = false; },
+    };
+  };
+
   // Lời dẫn mặc định của thú cưng cho từng dạng bài
   const COACH = {
     tap: 'Chạm vào quân cờ trên bàn nhé!',
     move: 'Chạm vào quân, rồi chạm vào ô có chấm xanh. Kéo quân cũng được!',
     stars: 'Chạm vào quân, rồi chạm vào ô có chấm xanh để đi. Dừng ở ô có ⭐ là nhặt được sao!',
     reach: 'Ô ❓ nào quân đi một nước tới được thì chạm vào để đánh dấu ✔️.',
+    mateIn: 'Bé đi quân trắng, Vua đen sẽ chạy. Chiếu hết trước khi hết số nước nhé!',
   };
   // Bé đã nghe cách chơi hai lần thì thú cưng chỉ nói ngắn, đỡ chữ trên màn hình
-  const SHORT = { tap: 'Quân nào nhỉ?', move: 'Tới lượt bé!', stars: 'Nhặt hết ⭐ nào!', reach: 'Nhìn kĩ từng ô nhé!' };
+  const SHORT = { tap: 'Quân nào nhỉ?', move: 'Tới lượt bé!', stars: 'Nhặt hết ⭐ nào!', reach: 'Nhìn kĩ từng ô nhé!', mateIn: 'Leo thang nào!' };
   const told = {};
 
   QT.chess = {
@@ -809,6 +933,7 @@
       if (q.mode === 'intro' || q.mode === 'stars' || q.mode === 'game') return true;
       if (q.mode === 'reach') return JSON.stringify(v) === JSON.stringify(q.answer.slice().sort());
       if (q.mode === 'tap') return q.answer.includes(v);
+      if (q.mode === 'mateIn') return v === 'mate';
       if (q.mode === 'ask') return String(v) === String(q.answer);
       if (q.mode === 'move') {
         const pos = C.parse(q.fen);

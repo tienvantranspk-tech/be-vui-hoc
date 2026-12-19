@@ -44,12 +44,15 @@
     const st = App.Store.state;
     const c = st.chess || (st.chess = { skills: {} });
     for (const k of ['games', 'saved', 'guard']) c[k] = c[k] || {};
+    // 19/12/2026: các trận được làm dễ hơn → mọi trận bắt đầu lại từ mức thấp nhất của trận đó
+    if (!c.easy1) { for (const r of Object.values(c.games)) { r.lv = 0; r.run = 0; } c.easy1 = 1; }
     return c;
   }
   const recOf = (id) => { const g = box().games; return g[id] || (g[id] = { n: 0, w: 0, d: 0, l: 0, lv: 0, run: 0, hints: 0, undos: 0 }); };
   G.record = (id) => box().games[id] || null;
   G.saved = (id) => box().saved[id] || null;
-  // Mỗi lần thắng thú cưng giỏi thêm một chút; thua hai ván liền thì nhẹ tay lại. [min, max]: khoảng mức của trận đó
+  // Bé thắng: thú cưng giỏi thêm một chút (+0,25). Bé thua: thú cưng nhẹ tay lại ngay (−0,5), nên bé thắng khoảng hai phần ba số ván.
+  // Trận Hậu và Vua (bé không thể thua): hòa vì chưa chiếu hết được thì cũng nhẹ tay lại. [min, max]: khoảng mức của trận đó
   function keepScore(id, res, g, hints, undos, [min, max]) {
     const r = recOf(id);
     r.n++;
@@ -58,10 +61,10 @@
     r.last = res; r.t = Date.now();
     const n = G.turnNo(g);
     if (res === 'win' && g.kind !== 'fight') r.best = Math.min(r.best || 999, n);
-    const old = r.lv || min;
-    r.run = res === 'win' ? 0 : res === 'loss' ? r.run + 1 : r.run;
-    r.lv = res === 'win' ? Math.min(max, old + 0.5) : r.run >= 2 ? Math.max(min, old - 0.5) : old;
-    if (r.lv < old) r.run = 0;
+    const old = Math.min(max, Math.max(min, r.lv || min));
+    const down = res === 'loss' || (res === 'draw' && g.kind === 'mate');
+    r.run = res === 'win' ? 0 : down ? r.run + 1 : r.run;
+    r.lv = res === 'win' ? Math.min(max, old + 0.25) : down ? Math.max(min, old - 0.5) : old;
     return r.lv - old;
   }
 
@@ -212,7 +215,7 @@
     // Bé sắp mất quân quý (hoặc làm ván cờ hòa trong khi đang thắng): thú cưng nhắc trước khi đi tiếp
     function slipOf(m, x, info, end) {
       if (end) return end.why === 'stalemate' ? { text: 'Khoan đã! Đi thế thì mình hết nước đi mà không bị chiếu, ván cờ sẽ hòa mất. Bạn muốn đi lại không?' } : null;
-      if (!x || !x.reply || (kind !== 'mate' && warned >= (4 - Math.floor(g.lv)) * (kind === 'full' ? 2 : 1))) return null;
+      if (!x || !x.reply || (kind !== 'mate' && warned >= G.warnLimit(g))) return null;
       const lost = info.list[0].score - x.score, r = x.reply, p = g.pos.b[r.to];
       const marks = () => { board.mark(r.from, 'hl'); board.mark(r.to, 'no'); };
       let text = '';

@@ -7,7 +7,7 @@
 
    rank(fen, {depth})  chấm điểm mọi nước đi của bên tới lượt, kèm nước đáp trả hay nhất
    coach({fen})        như rank, thêm nước nên gợi ý cho bé (tìm sâu hơn)
-   choose({fen, lv})   nước thú cưng chọn theo mức: 1 ngây thơ · 2 biết ăn quân · 3 biết tính trước */
+   choose({fen, lv})   nước thú cưng chọn theo mức: 0 mới tập chơi · 1 ngây thơ · 2 biết ăn quân · 3 biết tính trước */
 (function (root) {
   'use strict';
   const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6;
@@ -337,7 +337,15 @@
         // Chỉ còn Vua: mức 1 đi lung tung (hay chạy ra mép), mức 2 chạy vừa phải, mức 3 cố ở giữa và tìm cách ăn Hậu
         const list = rankMoves({ depth: lv >= 3 ? 4 : 1 });
         if (!list.length) return null;
-        return lv === 1 ? any(list) : noisy(list, lv === 2 ? 60 : 3);
+        return lv <= 1 ? any(list) : noisy(list, lv === 2 ? 60 : 3);
+      }
+      if (lv < 1) {
+        // Mức 0 (mới tập chơi): phần lớn đi bừa, thỉnh thoảng mới thấy quân hở để ăn, không bao giờ tính trước
+        const list = rankMoves({ flat: true });
+        if (!list.length) return null;
+        if (rnd() < 0.25) return noisy(list, rl === 'pawns' ? 60 : 110);
+        const calm = rl === 'full' ? list.filter((m) => Math.abs(bd[to88(m.from)]) !== K) : list;
+        return any(calm.length ? calm : list);
       }
       if (lv <= 1) {
         const list = rankMoves({ flat: true });

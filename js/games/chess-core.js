@@ -241,6 +241,8 @@
   // goal: capture (ăn quân, target: ô) · best (ăn quân quý nhất) · safe (ăn mà không bị ăn lại) · check (chiếu Vua đen)
   //       mate (chiếu hết) · escape (thoát chiếu) · escapeKing (chạy Vua) · escapeCapture (ăn quân đang chiếu) · escapeBlock (chặn đường chiếu)
   //       promote (phong cấp) · reach (đi tới ô target)
+  //       list (một trong các nước ghi ở target: ['e2e4', …]) · castle (nhập thành) · enPassant (bắt Tốt qua đường)
+  //       flee (quân ở ô target chạy tới ô không bị ăn) · defend (đi quân khác tới bảo vệ quân ở ô target; quân vừa đi cũng không bị ăn) · save (flee hoặc defend)
   C.goalOk = function (pos, m, goal, target) {
     if (!m) return false;
     const next = C.make(pos, m);
@@ -264,6 +266,12 @@
       case 'escapeBlock': return typeOf(m.piece) !== 'k' && !m.cap;
       case 'promote': return !!m.promo;
       case 'reach': return m.to === sq(target);
+      case 'list': return target.includes(C.uci(m));
+      case 'castle': return !!m.castle;
+      case 'enPassant': return m.epCap != null;
+      case 'flee': return m.from === sq(target) && !C.attacked(next, m.to, opp);
+      case 'defend': return m.from !== sq(target) && !!next.b[sq(target)] && C.attacked(next, sq(target), me) && !C.attacked(next, m.to, opp);
+      case 'save': return C.goalOk(pos, m, 'flee', target) || C.goalOk(pos, m, 'defend', target);
       default: return false;
     }
   };

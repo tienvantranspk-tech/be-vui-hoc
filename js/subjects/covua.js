@@ -1,7 +1,8 @@
 /* Đảo Cờ Vua: học cờ theo kiểu "mỗi bài vài phút": giới thiệu ngắn → luyện ngay → báo đúng/sai tức thì.
    Mỗi chặng là một bài học khoảng 8 câu. Câu hỏi được tạo ngẫu nhiên mỗi lần chơi (thế cờ khác nhau),
    mọi thế cờ đều được bộ luật trong js/games/chess-core.js kiểm tra: có lời giải, số nước ít nhất, đáp án đúng.
-   Thế giới 1: Làm quen quân cờ · Thế giới 2: Ăn quân và chiếu tướng · Sân đấu: đấu với thú cưng · các thế giới sau: sắp có.
+   Thế giới 1: Làm quen quân cờ · Thế giới 2: Ăn quân và chiếu tướng · Sân đấu: đấu với thú cưng
+   Thế giới 3: Sẵn sàng chơi ván thật (ra quân, nhập thành, bắt Tốt qua đường, bảo vệ quân, hai Xe leo thang) · Thế giới 4: sắp có.
    Không tính vào điểm các môn; Góc phụ huynh › Theo môn › Cờ vua cho biết kết quả từng kỹ năng. */
 (function (App) {
   'use strict';
@@ -26,6 +27,7 @@
     'chess.move.k': 'Cách đi của Vua', 'chess.move.n': 'Cách đi của Mã', 'chess.move.p': 'Cách đi của Tốt',
     'chess.capture': 'Ăn quân', 'chess.value': 'Giá trị quân cờ', 'chess.safe': 'Tránh bị ăn quân',
     'chess.check': 'Chiếu tướng', 'chess.escape': 'Thoát chiếu', 'chess.mate': 'Chiếu hết',
+    'chess.open': 'Ra quân đầu ván', 'chess.castle': 'Nhập thành', 'chess.ep': 'Bắt Tốt qua đường', 'chess.defend': 'Bảo vệ quân', 'chess.ladder': 'Chiếu hết bằng hai Xe',
   };
 
   // Một câu hỏi cờ vua
@@ -513,26 +515,374 @@
       () => genCheck(U.pick(['r', 'b', 'n', 'q'])), rnd(() => genEscape('king'), () => genEscape('capture'), () => genEscape('block')), askIsMate, () => genMate(), () => genMate()], { review: true }),
   ];
 
+  // ===== Thế giới 3: Sẵn sàng chơi ván cờ thật =====
+  // Bài nối giữa các bài ít quân và ván cờ đủ 32 quân: ra quân, nhập thành, bắt Tốt qua đường, bảo vệ quân, hai Xe leo thang
+  const START_KQ = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  // Các nước mở đầu quen thuộc (số nước chẵn: luôn tới lượt trắng)
+  const OPENINGS = [
+    'e2e4 e7e5', 'd2d4 d7d5', 'e2e4 c7c5', 'e2e4 e7e6', 'c2c4 e7e5', 'e2e4 c7c6', 'g1f3 d7d5', 'b1c3 e7e5',
+    'e2e4 e7e5 g1f3 b8c6', 'd2d4 d7d5 c2c4 e7e6', 'd2d4 g8f6 c2c4 e7e6', 'e2e4 e7e6 d2d4 d7d5',
+    'e2e4 e7e5 b1c3 g8f6', 'd2d4 d7d5 g1f3 g8f6', 'e2e4 c7c6 d2d4 d7d5', 'e2e4 d7d6 d2d4 g8f6',
+    'e2e4 e7e5 f1c4 f8c5', 'd2d4 d7d5 c1f4 c8f5', 'e2e4 c7c5 g1f3 d7d6', 'e2e4 e7e5 g1f3 d7d6',
+  ];
+  // Thế cờ đã sẵn sàng nhập thành (đường giữa Vua và Xe đã trống)
+  const CASTLE_LINES = [
+    'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6', 'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6', 'd2d4 d7d5 g1f3 g8f6 e2e3 e7e6 f1d3 f8d6',
+    'e2e4 c7c5 g1f3 d7d6 f1e2 g8f6', 'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5', 'd2d4 g8f6 g1f3 e7e6 g2g3 d7d5 f1g2 f8e7',
+    'd2d4 d7d5 b1c3 g8f6 c1f4 e7e6 d1d2 f8e7', 'e2e4 e7e6 d2d4 d7d5 b1c3 g8f6 c1g5 f8e7 d1d2 e8g8',
+  ];
+  const playLine = (line, fen = START_KQ) => {
+    let pos = C.parse(fen);
+    for (const u of line.split(' ').filter(Boolean)) { const m = C.find(pos, u); if (!m) return null; pos = C.make(pos, m); }
+    return pos;
+  };
+  const opening = (ok = () => true) => { for (const l of U.shuffle(OPENINGS)) { const p = playLine(l); if (p && ok(p)) return p; } return null; };
+  const safeAt = (pos, m) => !C.attacked(C.make(pos, m), m.to, 'b');
+  const names = (ms) => [...new Set(ms.map((m) => C.nameOf(m.to)))].join(' hoặc ');
+  const MINOR_HOME = ['b1', 'g1', 'c1', 'f1'].map(C.sq);
+
+  // ---- Bài 1: Ra quân đầu ván ----
+  const introOpening = () => Q('intro', 'chess.intro', 'Đầu ván cờ, bé nhớ ba việc này để có thế cờ thật mạnh nhé!', {
+    fen: START_KQ, hl: ['d2', 'e2', 'b1', 'c1', 'f1', 'g1'],
+    lines: ['1️⃣ Đi Tốt ở giữa bàn (cột d, cột e) để chiếm giữa.', '2️⃣ Đưa Mã, Tượng (ô vàng) ra khỏi hàng cuối.', '3️⃣ Nhập thành để Vua trốn vào góc an toàn (bài sau).', '⚠️ Đừng đi Hậu ra quá sớm: quân đen đuổi Hậu là bé mất lượt.'],
+  });
+  const moveCenter = () => tryMake(() => {
+    const pos = playLine(U.pick(['', '', 'g1f3 g8f6', 'b1c3 b8c6', 'g1f3 g7g6', 'g1f3 d7d6']));
+    const ok = ['e2e4', 'd2d4'].map((u) => C.find(pos, u)).filter((m) => m && safeAt(pos, m));
+    if (!ok.length) return null;
+    return Q('move', 'chess.open', 'Đi một Tốt ở giữa (cột d hoặc cột e) lên 2 ô để chiếm giữa bàn nhé!', {
+      fen: C.fen(pos), goal: 'list', target: ok.map(C.uci), answerLabel: `Tốt tới ô ${names(ok)}`,
+      miss: 'Tốt ở giữa là Tốt cột d và cột e. Cho nó tiến 2 ô nhé!',
+    });
+  });
+  const askOpening = () => Q('ask', 'chess.open', 'Đầu ván cờ, việc nào nên làm?', {
+    fen: START_KQ, options: U.shuffle(['Đưa Mã, Tượng ra', 'Đi Hậu ra thật sớm', 'Đi Tốt ở mép bàn']), answer: 'Đưa Mã, Tượng ra',
+    explain: 'Đầu ván: chiếm giữa bằng Tốt, đưa Mã và Tượng ra, rồi nhập thành.',
+  });
+  const moveKnight = () => tryMake(() => {
+    const pos = U.chance(0.3) ? C.parse(START_KQ) : opening();
+    const ms = C.allLegal(pos).filter((m) => C.typeOf(m.piece) === 'n' && MINOR_HOME.includes(m.from));
+    const ok = ms.filter((m) => ['c3', 'f3'].includes(C.nameOf(m.to)) && safeAt(pos, m));
+    if (!ok.length || ok.length === ms.length) return null;
+    return Q('move', 'chess.open', 'Đưa một Mã ra ô nhìn vào giữa bàn nhé!', {
+      fen: C.fen(pos), goal: 'list', target: ok.map(C.uci), answerLabel: `Mã tới ô ${names(ok)}`,
+      miss: 'Mã ở ô c3 hoặc f3 nhìn được vào giữa bàn. Mã đứng ở mép bàn thì yếu lắm!',
+    });
+  });
+  const moveBishop = () => tryMake(() => {
+    const pos = opening();
+    const ms = C.allLegal(pos).filter((m) => C.typeOf(m.piece) === 'b' && MINOR_HOME.includes(m.from));
+    const ok = ms.filter((m) => safeAt(pos, m));
+    if (!ok.length || ok.length === ms.length) return null;
+    return Q('move', 'chess.open', 'Đưa một Tượng ra ô an toàn, không để quân đen ăn nhé!', {
+      fen: C.fen(pos), goal: 'list', target: ok.map(C.uci), answerLabel: `Tượng tới ô ${names(ok.slice(0, 3))}`,
+      miss: 'Lần này bé đưa Tượng ra nhé! Tượng đi chéo.',
+    });
+  });
+  const tapHome = () => tryMake(() => {
+    const pos = opening();
+    const home = MINOR_HOME.filter((i) => pos.b[i] && 'NB'.includes(pos.b[i]));
+    const free = home.filter((i) => C.legal(pos, i).length);
+    const stuck = home.filter((i) => !C.legal(pos, i).length);
+    if (!free.length || !stuck.length) return null;
+    const s = stuck[0];
+    return Q('tap', 'chess.open', 'Chạm vào một quân Mã hoặc Tượng còn ở hàng cuối mà ra được ngay.', {
+      fen: C.fen(pos), answer: free.map(C.nameOf), answerLabel: `${free.map((i) => `${N[C.typeOf(pos.b[i])]} ${C.nameOf(i)}`).join(', ')} (ô tô xanh)`,
+      explain: `${N[C.typeOf(pos.b[s])]} ${C.nameOf(s)} đang bị quân trắng chắn đường${{ c1: '. Đi Tốt d2 lên thì Tượng mới ra được', f1: '. Đi Tốt e2 lên thì Tượng mới ra được' }[C.nameOf(s)] || ''}.`,
+    });
+  });
+  const askQueenEarly = () => {
+    const pos = playLine(U.pick(['e2e4 e7e5 d1h5 g8f6', 'e2e4 e7e5 d1g4 d7d5', 'd2d4 d7d5 d1d3 c8f5', 'e2e4 b8c6 d1f3 c6d4']));
+    const q = pos.b.indexOf('Q');
+    const hunter = C.attackers(pos, q, 'b')[0];
+    return Q('ask', 'chess.open', `Hậu trắng ra quá sớm và bị ${N[C.typeOf(pos.b[hunter])]} đen đuổi (ô vàng). Bây giờ bé phải làm gì?`, {
+      fen: C.fen(pos), hl: [C.nameOf(q), C.nameOf(hunter)], options: ['Chạy Hậu đi chỗ khác', 'Đưa Mã ra tiếp'], answer: 'Chạy Hậu đi chỗ khác',
+      explain: 'Hậu quý nhất nên phải chạy, thế là mất một lượt ra quân. Vì vậy đầu ván đừng đi Hậu ra sớm.',
+    });
+  };
+  const moveDevelop = () => tryMake(() => {
+    const pos = opening();
+    const ms = C.allLegal(pos).filter((m) => 'nb'.includes(C.typeOf(m.piece)) && MINOR_HOME.includes(m.from));
+    const ok = ms.filter((m) => safeAt(pos, m) && C.nameOf(m.to)[0] !== 'a' && C.nameOf(m.to)[0] !== 'h');
+    if (!ok.length || ok.length === ms.length) return null;
+    return Q('move', 'chess.open', 'Ra quân tiếp: đưa một Mã hoặc Tượng ra ô an toàn nhé!', {
+      fen: C.fen(pos), goal: 'list', target: ok.map(C.uci), answerLabel: `ví dụ ${N[C.typeOf(ok[0].piece)]} tới ô ${C.nameOf(ok[0].to)}`,
+      miss: 'Đưa Mã, Tượng ra ô nhìn vào giữa bàn, đừng ra mép bàn nhé!',
+    });
+  });
+
+  // ---- Bài 2: Nhập thành, bắt Tốt qua đường ----
+  const introCastle = () => Q('intro', 'chess.intro', 'Nhập thành: Vua đi 2 ô về phía Xe, rồi Xe nhảy qua đứng sát cạnh Vua. Đây là nước duy nhất đi hai quân một lúc!', {
+    fen: C.fen(playLine(CASTLE_LINES[0])), play: true, only: 'e1', show: 'e1',
+    lines: ['Được nhập thành khi: Vua và Xe chưa đi lần nào, giữa Vua và Xe không còn quân nào.', 'Không được nhập thành khi Vua đang bị chiếu, hoặc khi Vua phải đi qua ô quân đen đang canh.', 'Chạm Vua, rồi chạm ô cách Vua 2 ô (g1) để thử nhé!'],
+  });
+  const moveCastle = (side) => tryMake(() => {
+    const pos = playLine(U.pick(CASTLE_LINES));
+    const ms = C.legal(pos, C.kingOf(pos, 'w')).filter((m) => m.castle && (!side || (side === 'k') === (m.to > m.from)));
+    if (!ms.length) return null;
+    return Q('move', 'chess.castle', 'Nhập thành để giữ Vua an toàn nhé!', {
+      fen: C.fen(pos), goal: 'castle', answerLabel: `Vua đi 2 ô từ e1 tới ${names(ms)}`, tip: 'Chạm Vua, rồi chạm ô cách Vua 2 ô về phía Xe.',
+    });
+  });
+  // Vua trắng có nhập thành (về phía Xe h1) được không: được, hoặc không được vì quân chắn / đang bị chiếu / đi qua ô bị canh
+  function askCanCastle() {
+    const want = U.chance(0.4) ? 'ok' : U.pick(['block', 'check', 'through']);
+    return tryMake(() => {
+      const pieces = { e1: 'K', h1: 'R', a1: 'R', f2: 'P', g2: 'P', h2: 'P', a2: 'P', b2: 'P', c2: 'P' };
+      const used = { ...pieces };
+      if (U.chance(0.6)) { pieces.d2 = 'P'; used.d2 = 1; }
+      if (U.chance(0.6)) { pieces.e2 = 'P'; used.e2 = 1; }
+      if (want === 'block') { const s = U.pick(['f1', 'g1']); pieces[s] = s === 'f1' ? 'B' : 'N'; used[s] = 1; }
+      const bk = pickSq((x) => rank(x) >= 7, used); used[bk] = 1; pieces[bk] = 'k';
+      const n = want === 'ok' ? 2 : 1;
+      if (!scatter(pieces, used, U.sample(['b', 'r', 'n', 'q'], n), (x) => rank(x) >= 3 && rank(x) <= 6)) return null;
+      const pos = posOf(pieces, 'w');
+      pos.castle = 'K';
+      if (!C.sane(pos)) return null;
+      const can = C.legal(pos, C.sq('e1')).some((m) => m.castle && m.to === C.sq('g1'));
+      const block = ['f1', 'g1'].find((s) => pos.b[C.sq(s)]);
+      const check = C.inCheck(pos, 'w');
+      const via = ['f1', 'g1'].find((s) => C.attacked(pos, C.sq(s), 'b'));
+      const got = can ? 'ok' : block ? 'block' : check ? 'check' : via ? 'through' : null;
+      if (got !== want || (want !== 'block' && block) || (want === 'through' && check) || (want === 'check' && via)) return null;
+      let explain;
+      if (got === 'ok') explain = 'Được! Giữa Vua và Xe trống, Vua không bị chiếu và không đi qua ô bị canh.';
+      else if (got === 'block') { explain = `Không được: ${N[C.typeOf(pos.b[C.sq(block)])]} trắng còn đứng giữa Vua và Xe.`; }
+      else if (got === 'check') { const a = C.attackers(pos, C.sq('e1'), 'b')[0]; explain = `Không được: Vua đang bị ${N[C.typeOf(pos.b[a])]} đen chiếu. Bị chiếu thì không nhập thành.`; }
+      else { const a = C.attackers(pos, C.sq(via), 'b')[0]; explain = `Không được: ${N[C.typeOf(pos.b[a])]} đen canh ô ${via} mà Vua phải đi qua.`; }
+      return Q('ask', 'chess.castle', 'Vua và Xe h1 chưa đi lần nào. Bây giờ Vua trắng có nhập thành về phía Xe h1 được không?', {
+        fen: C.fen(pos), hl: ['e1', 'h1'], options: ['Được', 'Không được'], answer: can ? 'Được' : 'Không được', explain,
+      });
+    });
+  }
+  const introEnPassant = () => Q('intro', 'chess.intro', 'Bắt Tốt qua đường: Tốt đen vừa đi 2 ô, dừng ngay cạnh Tốt trắng. Tốt trắng được ăn nó như thể nó mới đi 1 ô!', {
+    fen: '4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1', play: true, only: 'e5', show: 'e5', hl: ['d5'],
+    lines: ['Tốt trắng đi chéo lên ô ngay sau lưng Tốt đen (ô d6), và Tốt đen bị ăn.', 'Chỉ được bắt ngay nước tiếp theo. Để sang nước sau là hết được bắt.', 'Chạm Tốt trắng rồi chạm ô d6 để thử nhé!'],
+  });
+  function moveEnPassant() {
+    return tryMake(() => {
+      const f = U.rand(0, 7), g = f + U.pick([-1, 1]);
+      if (g < 0 || g > 7) return null;
+      const F = 'abcdefgh'[f], Gf = 'abcdefgh'[g];
+      const pieces = { [F + 5]: 'P', [Gf + 5]: 'p' };
+      const used = { ...pieces, [Gf + 6]: 1, [Gf + 7]: 1 };
+      const wk = pickSq((x) => rank(x) <= 2, used); used[wk] = 1; pieces[wk] = 'K';
+      const bk = pickSq((x) => rank(x) >= 7, used); used[bk] = 1; pieces[bk] = 'k';
+      if (!scatter(pieces, used, U.sample(['P', 'P', 'p', 'n', 'b'], 2), (x) => rank(x) >= 3 && rank(x) <= 6)) return null;
+      const pos = C.parse(C.fenOf(pieces).replace(' - -', ` - ${Gf}6`));
+      if (!C.sane(pos) || C.inCheck(pos, 'w')) return null;
+      const fen = C.fen(pos);
+      if (C.solutions(fen, 'enPassant').length !== 1) return null;
+      return Q('move', 'chess.ep', `Tốt đen vừa đi 2 ô, từ ${Gf}7 tới ${Gf}5. Bắt Tốt qua đường nhé!`, {
+        fen, goal: 'enPassant', only: F + 5, hl: [Gf + 5], answerLabel: `Tốt ${F}5 ăn chéo tới ô ${Gf}6`,
+      });
+    });
+  }
+  const askEnPassantLate = () => Q('ask', 'chess.ep', 'Tốt đen đã đi 2 ô từ mấy nước trước rồi, không phải nước vừa đi. Tốt trắng còn bắt qua đường được không?', {
+    fen: '4k3/8/8/3pP3/8/8/8/4K3 w - - 0 1', hl: ['d5'], options: ['Được', 'Không được'], answer: 'Không được',
+    explain: 'Bắt Tốt qua đường chỉ được làm ngay nước tiếp theo, sau đó là hết.',
+  });
+
+  // ---- Bài 3: Bảo vệ quân ----
+  const introDefend = () => Q('intro', 'chess.intro', 'Quân bị dọa là quân mà quân đen đang nhắm ăn. Có hai cách cứu nó: chạy đi, hoặc nhờ quân khác bảo vệ.', {
+    fen: '4k3/8/2b5/8/4N3/8/3P4/4K3 w - - 0 1', hl: ['e4', 'c6'],
+    lines: ['Tượng đen đang dọa ăn Mã trắng (hai ô vàng).', '🏃 Chạy: đưa Mã tới ô quân đen không ăn được.', '🛡️ Bảo vệ: đi Tốt d2 lên d3. Nếu Tượng ăn Mã thì Tốt ăn lại Tượng.', '⚠️ Bị Tốt đen dọa thì nên chạy: đổi quân quý lấy Tốt là lỗ.'],
+  });
+  // Bàn cờ có hai Vua và vài quân mỗi bên, tới lượt trắng, Vua trắng không bị chiếu
+  function boardWith(white, black, near) {
+    const used = {}, pieces = {};
+    const wk = pickSq((x) => rank(x) <= 2, used); used[wk] = 1; pieces[wk] = 'K';
+    const bk = pickSq((x) => rank(x) >= 7, used); used[bk] = 1; pieces[bk] = 'k';
+    if (!scatter(pieces, used, white, (x) => rank(x) >= 2 && rank(x) <= 6 && (!near || dist(x, near) <= 3))) return null;
+    if (!scatter(pieces, used, black, (x) => rank(x) >= 3 && rank(x) <= 7 && (!near || dist(x, near) <= 3))) return null;
+    const pos = posOf(pieces, 'w');
+    return C.sane(pos) && !C.inCheck(pos, 'w') ? pos : null;
+  }
+  const isPiece = (p) => p && 'NBRQ'.includes(p);
+  // Quân trắng ở ô s bị quân đen (không tính Vua đen) dọa ăn
+  const threatened = (pos, s) => { const a = C.attackers(pos, C.sq(s), 'b'); return a.length > 0 && a.every((i) => pos.b[i] !== 'k'); };
+  function tapThreat() {
+    return tryMake(() => {
+      const pos = boardWith(U.sample(['N', 'B', 'R', 'Q'], 3), U.sample(['n', 'b', 'r', 'p'], 2));
+      if (!pos) return null;
+      const hit = SQ.filter((s) => isPiece(pos.b[C.sq(s)]) && C.attacked(pos, C.sq(s), 'b'));
+      if (hit.length !== 1 || !threatened(pos, hit[0])) return null;
+      const i = C.sq(hit[0]), a = C.attackers(pos, i, 'b')[0];
+      return Q('tap', 'chess.defend', 'Quân trắng nào đang bị quân đen dọa ăn? Chạm vào nó.', {
+        fen: C.fen(pos), answer: hit, answerLabel: `${N[C.typeOf(pos.b[i])]} trắng ở ô ${hit[0]} (ô tô xanh)`,
+        explain: `${N[C.typeOf(pos.b[a])]} đen ở ô ${C.nameOf(a)} đang nhắm vào nó.`,
+      });
+    });
+  }
+  function genFlee(t) {
+    return tryMake(() => {
+      const at = pickSq(inner);
+      const pos0 = boardWith([], U.sample(['n', 'b', 'r', 'p', 'p'], t === 'q' ? 4 : 3), at);
+      if (!pos0 || pos0.b[C.sq(at)]) return null;
+      pos0.b[C.sq(at)] = W(t);
+      const pos = pos0;
+      if (!C.sane(pos) || C.inCheck(pos, 'w') || !threatened(pos, at)) return null;
+      const fen = C.fen(pos);
+      const all = C.legal(pos, C.sq(at)), sols = C.solutions(fen, 'flee', at, at);
+      if (sols.length < 1 || sols.length > (t === 'q' ? 8 : 5) || all.length - sols.length < 3) return null;
+      const a = C.attackers(pos, C.sq(at), 'b')[0];
+      return Q('move', 'chess.defend', `${N[t]} trắng đang bị ${N[C.typeOf(pos.b[a])]} đen dọa ăn! Đưa ${N[t]} tới ô an toàn nhé.`, {
+        fen, goal: 'flee', target: at, only: at, hl: [C.nameOf(a)], answerLabel: `${N[t]} tới ô ${names(sols.slice(0, 3))}`,
+      });
+    });
+  }
+  function genDefend() {
+    return tryMake(() => {
+      const t = U.pick(['N', 'B']), a = U.pick(['n', 'b', 'r']);
+      const at = pickSq((x) => inner(x) && rank(x) >= 3 && rank(x) <= 5);
+      const as = pickSq((x) => x !== at && dist(x, at) <= 4 && C.attacks(C.parse(C.fenOf({ [x]: a })), C.sq(x)).includes(C.sq(at)));
+      if (!as) return null;
+      const pos = boardWith(U.sample(['P', 'P', 'N', 'B', 'R'], 2), [], at);
+      if (!pos || pos.b[C.sq(at)] || pos.b[C.sq(as)]) return null;
+      pos.b[C.sq(at)] = t; pos.b[C.sq(as)] = a;
+      if (!C.sane(pos) || C.inCheck(pos, 'w')) return null;
+      if (C.attackers(pos, C.sq(at), 'b').join() !== String(C.sq(as))) return null; // chỉ đúng một quân đen dọa
+      if (C.attacked(pos, C.sq(at), 'w') || C.attacked(pos, C.sq(as), 'w')) return null; // chưa ai bảo vệ, và không ăn được quân đang dọa
+      const fen = C.fen(pos);
+      const sols = C.solutions(fen, 'defend', at);
+      if (sols.length < 1 || sols.length > 4) return null;
+      return Q('move', 'chess.defend', `${N[a]} đen đang dọa ăn ${N[t.toLowerCase()]} trắng. Đưa một quân trắng khác tới bảo vệ ${N[t.toLowerCase()]} nhé!`, {
+        fen, goal: 'defend', target: at, hl: [at, as], answerLabel: `${N[C.typeOf(sols[0].piece)]} đi tới ô ${C.nameOf(sols[0].to)}`,
+        explain: 'Được bảo vệ rồi thì quân đen ăn vào là bị ăn lại ngay.',
+      });
+    });
+  }
+  function askDefended() {
+    const want = U.chance(0.5);
+    return tryMake(() => {
+      const pos = boardWith(U.sample(['N', 'B', 'R', 'P', 'P'], 3), U.sample(['n', 'b', 'r'], 2));
+      if (!pos) return null;
+      const hit = SQ.filter((s) => isPiece(pos.b[C.sq(s)]) && C.attacked(pos, C.sq(s), 'b'));
+      if (hit.length !== 1 || !threatened(pos, hit[0])) return null;
+      const i = C.sq(hit[0]), d = C.attackers(pos, i, 'w');
+      if (!!d.length !== want) return null;
+      const t = N[C.typeOf(pos.b[i])];
+      return Q('ask', 'chess.defend', `${t} trắng (ô vàng) đang bị dọa. Nó có đang được một quân trắng khác bảo vệ không?`, {
+        fen: C.fen(pos), hl: [hit[0]], options: ['Có', 'Không'], answer: want ? 'Có' : 'Không',
+        explain: want ? `${N[C.typeOf(pos.b[d[0]])]} trắng ở ô ${C.nameOf(d[0])} đang bảo vệ nó.` : `Chưa có quân trắng nào bảo vệ ${t}. Phải cứu nó ngay!`,
+      });
+    });
+  }
+  function askRunFromPawn() {
+    return tryMake(() => {
+      const t = U.pick(['n', 'b', 'r']);
+      const at = pickSq((x) => inner(x) && rank(x) >= 3 && rank(x) <= 5);
+      const ps = C.nameOf(C.sq(at) - 8 + U.pick([-1, 1])); // ô chéo phía trên
+      if (Math.abs(X(ps) - X(at)) !== 1) return null;
+      const pos = boardWith(['P'], ['p'], at);
+      if (!pos || pos.b[C.sq(at)] || pos.b[C.sq(ps)]) return null;
+      pos.b[C.sq(at)] = W(t); pos.b[C.sq(ps)] = 'p';
+      if (!C.sane(pos) || C.inCheck(pos, 'w')) return null;
+      return Q('ask', 'chess.defend', `Tốt đen dọa ăn ${N[t]} trắng (ô vàng). Bé nên làm gì?`, {
+        fen: C.fen(pos), hl: [at, ps], options: U.shuffle([`Chạy ${N[t]} đi`, `Nhờ quân khác bảo vệ ${N[t]}`]), answer: `Chạy ${N[t]} đi`,
+        explain: `Tốt chỉ 1 điểm, ${N[t]} ${C.VALUE[t]} điểm. Dù có bảo vệ, Tốt ăn ${N[t]} rồi mình ăn lại Tốt thì vẫn lỗ. Bị Tốt dọa thì chạy!`,
+      });
+    });
+  }
+  // Cứu quân bị dọa: chạy đi hoặc nhờ quân khác bảo vệ (dùng ở bài ôn tập)
+  function genSave() {
+    return tryMake(() => {
+      if (U.chance(0.5)) return genFlee(U.pick(['n', 'b', 'r']));
+      const q = genDefend();
+      if (!q) return null;
+      const target = q.target;
+      const sols = C.solutions(q.fen, 'save', target);
+      const t = N[C.typeOf(C.parse(q.fen).b[C.sq(target)])];
+      return { ...q, goal: 'save', only: undefined, hl: [target, ...(q.hl || []).filter((s) => s !== target)], prompt: `${t} trắng (ô vàng) đang bị dọa ăn! Cứu nó nhé: chạy đi hoặc nhờ quân khác bảo vệ.`,
+        speak: clean(`${t} trắng đang bị dọa ăn! Cứu nó nhé: chạy đi hoặc nhờ quân khác bảo vệ.`), answerLabel: `ví dụ ${N[C.typeOf(sols[0].piece)]} đi tới ô ${C.nameOf(sols[0].to)}` };
+    });
+  }
+
+  // ---- Bài 4: Chiếu hết bằng hai Xe (leo thang) ----
+  // Thế cờ soạn sẵn bằng máy (chiếu hết được đúng trong 2 hoặc 3 nước dù Vua đen chạy cách nào), kèm một lời giải.
+  // Mỗi lần chơi xoay / lật bàn cờ ngẫu nhiên nên hai Xe leo thang theo nhiều hướng.
+  const LADDER = {
+    m2: [
+      '8/2k5/5R2/8/8/8/3K4/7R|h1h7 c7c8 f6f8', '8/6k1/3R4/8/8/R7/1K6/8|a3a7 g7g8 d6d8',
+      '8/2k5/5R2/8/8/8/8/K6R|h1h7 c7c8 f6f8', '8/6k1/2R5/8/8/8/8/1R1K4|b1b7 g7g8 c6c8',
+      '8/6k1/1R6/8/8/8/8/1K1R4|d1d7 g7g8 b6b8', '8/2k5/6R1/8/7R/8/8/7K|h4h7 c7c8 g6g8',
+      '8/5k2/2R5/1R6/8/8/6K1/8|b5b7 f7f8 c6c8', '8/4k3/R7/8/7R/8/8/3K4|h4h7 e7e8 a6a8',
+      '8/5k2/R7/1R6/8/8/K7/8|b5b7 f7f8 a6a8', '8/4k3/7R/1R6/8/8/8/1K6|b5b7 e7e8 h6h8',
+      '8/6k1/R7/3R4/8/8/8/2K5|d5d7 g7g8 a6a8', '8/1k6/5R2/8/8/8/4R3/6K1|e2e7 b7b8 f6f8',
+      '8/3k4/6RR/8/8/8/1K6/8|g6g7 d7d8 h6h8', '8/1k6/5R2/6R1/8/8/8/6K1|g5g7 b7b8 f6f8',
+      '8/3k4/R5R1/8/8/8/8/3K4|a6a7 d7d8 g6g8', '8/5k2/2R5/8/R7/8/1K6/8|a4a7 f7f8 c6c8',
+      '8/1k6/5R2/8/8/8/K6R/8|h2h7 b7b8 f6f8', '8/6k1/R7/8/8/8/8/3R1K2|d1d7 g7g8 a6a8',
+      '8/2k5/6R1/5R2/8/8/8/3K4|f5f7 c7c8 g6g8', '8/6k1/3R4/8/8/1R6/8/7K|b3b7 g7g8 d6d8',
+      '8/4k3/1R6/R7/8/8/8/6K1|a5a7 e7e8 b6b8', '8/6k1/3R4/1R6/8/8/8/2K5|b5b7 g7g8 d6d8',
+      '8/6k1/2R5/8/8/3R4/8/7K|d3d7 g7g8 c6c8', '8/5k2/1RR5/8/8/8/8/K7|b6b7 f7f8 c6c8',
+    ],
+    m3: [
+      '8/8/1k6/5RR1/8/8/3K4/8|f5f6 b6b7 g5g7 b7b8 f6f8', '8/8/1k6/7R/8/5R2/8/4K3|f3f6 b6b7 h5h7 b7b8 f6f8',
+      '8/8/1k6/6R1/8/7R/8/7K|h3h6 b6b7 g5g7 b7b8 h6h8', '8/8/2k5/6R1/8/8/7R/2K5|h2h6 c6c7 g5g7 c7c8 h6h8',
+      '8/8/2k5/6R1/8/7R/8/K7|h3h6 c6c7 g5g7 c7c8 h6h8', '8/8/6k1/1R6/R7/8/8/K7|a4a6 g6g7 b5b7 g7g8 a6a8',
+      '8/8/5k2/1R6/8/8/6K1/R7|a1a6 f6f7 b5b7 f7f8 a6a8', '8/8/1k6/6R1/7R/8/8/3K4|h4h6 b6b7 g5g7 b7b8 h6h8',
+      '8/8/1k6/7R/6R1/8/8/3K4|g4g6 b6b7 h5h7 b7b8 g6g8', '8/8/6k1/RR6/8/8/5K2/8|a5a6 g6g7 b5b7 g7g8 a6a8',
+      '8/8/5k2/R7/8/1R6/1K6/8|b3b6 f6f7 a5a7 f7f8 b6b8', '8/8/6k1/R1R5/8/8/8/K7|a5a6 g6g7 c5c7 g7g8 a6a8',
+      '8/8/6k1/2R5/1R6/8/8/7K|b4b6 g6g7 c5c7 g7g8 b6b8', '8/8/6k1/2R5/1R6/8/K7/8|b4b6 g6g7 c5c7 g7g8 b6b8',
+      '8/8/1k6/6R1/5R2/8/8/6K1|f4f6 b6b7 g5g7 b7b8 f6f8', '8/8/6k1/1R6/2R5/8/3K4/8|c4c6 g6g7 b5b7 g7g8 c6c8',
+      '8/8/8/6k1/8/3R4/6K1/1R6|b1f1 g5h5 d3g3 h5h4 f1h1', '8/8/1k6/5R2/6R1/8/8/K7|g4g6 b6b7 f5f7 b7b8 g6g8',
+      '8/8/6k1/RR6/8/8/8/2K5|a5a6 g6g7 b5b7 g7g8 a6a8', '8/8/5k2/1R6/8/8/R7/K7|a2a6 f6f7 b5b7 f7f8 a6a8',
+      '8/8/1k6/6R1/5R2/8/1K6/8|f4f6 b6b7 g5g7 b7b8 f6f8', '8/8/1k6/6RR/8/8/5K2/8|g5g6 b6b7 h5h7 b7b8 g6g8',
+      '8/8/5k2/1R6/R7/8/8/2K5|a4a6 f6f7 b5b7 f7f8 a6a8', '8/8/1k6/6R1/5R2/8/3K4/8|f4f6 b6b7 g5g7 b7b8 f6f8',
+    ],
+  };
+  const mapSq = (s, k, flip) => { let x = X(s), y = Y(s); for (let i = 0; i < k; i++) [x, y] = [7 - y, x]; if (flip) x = 7 - x; return C.nameOf(y * 8 + x); };
+  function mateIn(n) {
+    const [place, line] = U.pick(LADDER['m' + n]).split('|');
+    const k = U.rand(0, 3), flip = U.chance(0.5);
+    const pieces = {};
+    C.parse(place).b.forEach((p, i) => { if (p) pieces[mapSq(C.nameOf(i), k, flip)] = p; });
+    const ucis = line.split(' ').map((u) => mapSq(u.slice(0, 2), k, flip) + mapSq(u.slice(2, 4), k, flip));
+    return Q('mateIn', 'chess.ladder', `Chiếu hết Vua đen trong ${n} nước nhé!`, {
+      fen: C.fenOf(pieces), n, line: ucis, hold: 3400,
+      answerLabel: `nước đầu: Xe ${ucis[0].slice(0, 2)} đi tới ${ucis[0].slice(2)}`,
+      explain: 'Hai Xe thay nhau đi: một Xe chặn một hàng, Xe kia chiếu ở hàng kế bên, cứ thế leo tới mép bàn.',
+    });
+  }
+  const introLadder = () => Q('intro', 'chess.intro', 'Hai Xe leo thang: hai Xe thay nhau bước lên từng hàng, đẩy Vua đen ra mép bàn rồi chiếu hết!', {
+    fen: 'R5k1/1R6/8/8/8/8/8/6K1 b - - 0 1', hl: ['a8', 'b7'],
+    lines: ['Xe b7 chặn hàng 7: Vua đen không bước xuống được.', 'Xe a8 chiếu ở hàng 8: Vua đen hết đường chạy. Chiếu hết!', 'Mỗi nước, một Xe chặn, Xe kia chiếu ở hàng kế bên, như bước lên cầu thang.', '⚠️ Xe luôn đứng xa Vua đen, để Vua đen không ăn được.'],
+  });
+  const askRookFar = () => { const [fen, rook] = U.pick([['8/5k2/5R2/8/8/8/1R6/6K1 b - - 0 1', 'f6'], ['8/8/2k5/2R5/8/8/6R1/1K6 b - - 0 1', 'c5'], ['6k1/5R2/8/8/8/8/R7/4K3 b - - 0 1', 'f7']]); return Q('ask', 'chess.ladder', 'Xe trắng (ô vàng) đứng sát ngay cạnh Vua đen. Như vậy có ổn không?', {
+    fen, hl: [rook],
+    options: ['Không ổn: Vua đen ăn mất Xe', 'Ổn: đứng sát mới chiếu được'], answer: 'Không ổn: Vua đen ăn mất Xe',
+    explain: 'Xe đứng sát Vua đen mà không có quân nào bảo vệ thì Vua đen ăn mất. Xe chiếu từ xa cũng được!',
+  }); };
+
+  const W3 = [
+    lesson('s1', 'Bài 1', 'Ra quân đầu ván', '🚀', [introOpening, moveCenter, askOpening, moveKnight, moveBishop, tapHome, askQueenEarly, moveDevelop]),
+    lesson('s2', 'Bài 2', 'Nhập thành, bắt Tốt qua đường', '🏯', [introCastle, () => moveCastle('k'), askCanCastle, askCanCastle, () => moveCastle(), introEnPassant, moveEnPassant, askEnPassantLate]),
+    lesson('s3', 'Bài 3', 'Bảo vệ quân', '🤝', [introDefend, tapThreat, () => genFlee('n'), askDefended, genDefend, askRunFromPawn, () => genFlee(U.pick(['b', 'r', 'q'])), genDefend]),
+    lesson('s4', 'Bài 4', 'Hai Xe leo thang', '🪜', [introLadder, () => genMate('rooks'), () => mateIn(2), askRookFar, () => mateIn(2), () => genMate('rooks'), () => mateIn(2), () => mateIn(3)]),
+    lesson('s5', 'Ôn tập', 'Ôn tập: sẵn sàng ra trận', '🏆', [moveDevelop, () => moveCastle(), askCanCastle, genSave, tapThreat, moveEnPassant, () => mateIn(2), rnd(() => mateIn(2), () => mateIn(3))], { review: true }),
+  ];
+
   // ===== Sân đấu: mỗi trận là một ván với thú cưng (luật: js/games/chess-rules.js) =====
-  // after: bài học xong thì trận mở · lvs: khoảng mức của thú cưng (thắng thì mức tăng dần trong khoảng này)
+  // after: bài học xong thì trận mở · lvs: khoảng mức của thú cưng (bé thắng thì mức tăng dần trong khoảng này, bé thua thì giảm ngay)
+  // Mức 0 mới tập chơi · 1 ngây thơ · 2 biết ăn quân · 3 biết tính trước. Đo bằng mô phỏng bé mới học cờ (19/12/2026): chơi 8–10 ván liền một trận, bé thắng khoảng 55–85% số ván
   const match = (id, short, name, icon, kind, after, lvs, prompt, about, time) => ({
     id, short, name, icon, after, about, time, game: true,
     plan: [[null, 1]],
     make() { return [Q('game', 'chess.game', prompt.replace('{pet}', App.Store.state.pet.name), { kind, gid: id, lvs, noFb: true })]; },
   });
   const ARENA = [
-    match('x1', 'Trận 1', 'Tốt đấu Tốt', '♟️', 'pawns', 't1/s7', [1, 3], 'Ai đưa được một Tốt tới hàng cuối trước thì thắng!',
+    match('x1', 'Trận 1', 'Tốt đấu Tốt', '♟️', 'pawns', 't1/s7', [0, 2], 'Ai đưa được một Tốt tới hàng cuối trước thì thắng!',
       'Chỉ có các quân Tốt. Đưa một Tốt tới hàng cuối trước, hoặc ăn hết Tốt của thú cưng, là thắng.', 'khoảng 3 phút'),
-    match('x2', 'Trận 2', 'Trận ăn quân', '⚔️', 'fight', 't2/s3', [1, 3], 'Ăn quân của {pet}, đừng để bị ăn lại. Sau 15 lượt, ai nhiều điểm hơn thì thắng!',
+    match('x2', 'Trận 2', 'Trận ăn quân', '⚔️', 'fight', 't2/s3', [0, 2], 'Ăn quân của {pet}, đừng để bị ăn lại. Sau 15 lượt, ai nhiều điểm hơn thì thắng!',
       'Mỗi bên vài quân, không có Vua. Sau 15 lượt, ai ăn được nhiều điểm hơn thì thắng.', 'khoảng 5 phút'),
     match('x3', 'Trận 3', 'Hậu và Vua đấu với Vua', '👸', 'mate', 't2/s6', [1, 3], 'Dùng Hậu và Vua trắng dồn Vua đen vào góc rồi chiếu hết!',
       'Dồn Vua đen vào góc rồi chiếu hết trong 30 nước. Nhớ đừng để mất Hậu!', 'khoảng 4 phút'),
-    match('x4', 'Ván lớn 1', 'Ván cờ đầu tiên', '🐣', 'full', 't2/s7', [1, 1], 'Ván cờ thật: chiếu hết Vua đen là thắng!',
+    match('x4', 'Ván lớn 1', 'Ván cờ đầu tiên', '🐣', 'full', 't2/s7', [0, 1], 'Ván cờ thật: chiếu hết Vua đen là thắng!',
       'Ván cờ đầy đủ. Thú cưng mới học chơi nên đi còn ngây thơ lắm.', 'khoảng 10–20 phút'),
-    match('x5', 'Ván lớn 2', 'Thú cưng biết ăn quân', '🦊', 'full', 't5/x4', [1.5, 2], 'Cẩn thận nhé, {pet} biết ăn quân rồi! Chiếu hết Vua đen là thắng.',
+    match('x5', 'Ván lớn 2', 'Thú cưng biết ăn quân', '🦊', 'full', 't5/x4', [0.5, 1.5], 'Cẩn thận nhé, {pet} biết ăn quân rồi! Chiếu hết Vua đen là thắng.',
       'Ván cờ đầy đủ. Thú cưng thấy quân nào hở là ăn ngay.', 'khoảng 10–20 phút'),
-    match('x6', 'Ván lớn 3', 'Thú cưng biết tính trước', '🦉', 'full', 't5/x5', [2.5, 3], '{pet} biết tính trước vài nước rồi. Bé nghĩ thật kĩ nhé!',
-      'Ván cờ đầy đủ. Thú cưng biết tính trước vài nước: thử thách khó nhất đảo!', 'khoảng 15–30 phút'),
+    match('x6', 'Ván lớn 3', 'Thú cưng biết tính trước', '🦉', 'full', 't5/x5', [1, 2.5], '{pet} đang tập tính trước vài nước. Bé nghĩ thật kĩ nhé!',
+      'Ván cờ đầy đủ. Bé thắng càng nhiều, thú cưng càng tính trước giỏi hơn: thử thách khó nhất đảo!', 'khoảng 15–30 phút'),
   ];
 
   const soon = (n) => Array.from({ length: n }, (_, i) => ({ id: 'x' + (i + 1), short: `Bài ${i + 1}`, name: 'Sắp có', icon: '🚧' }));
@@ -549,10 +899,11 @@
       { id: 't1', short: 'Thế giới 1', name: 'Làm quen quân cờ', icon: '♟️', idea: 'Tên quân và cách đi của từng quân.', stages: W1 },
       { id: 't2', short: 'Thế giới 2', name: 'Ăn quân và chiếu tướng', icon: '⚔️', idea: 'Ăn quân, giá trị quân, chiếu, thoát chiếu, chiếu hết.', stages: W2 },
       { id: 't5', short: 'Sân đấu', name: 'Đấu với thú cưng', icon: '🐾', idea: 'Trận nhỏ mở dần theo bài đã học, rồi tới ván cờ đầy đủ.', arena: true, stages: ARENA },
-      { id: 't3', short: 'Thế giới 3', name: 'Luật đặc biệt', icon: '✨', stages: soon(4) },
+      { id: 't3', short: 'Thế giới 3', name: 'Sẵn sàng chơi ván thật', icon: '🚀', idea: 'Ra quân đầu ván, nhập thành, bảo vệ quân, hai Xe leo thang.', stages: W3 },
       { id: 't4', short: 'Thế giới 4', name: 'Đòn chiến thuật', icon: '🎯', stages: soon(4) },
     ],
   };
   // Dùng khi kiểm thử
-  C.gen = { genStars, pawnStars, genReach, genCapture, genBest, genSafe, genCheck, askIsCheck, tapWhoChecks, genEscape, genMate, askIsMate, askMystery, askName, askBishopColor };
+  C.gen = { introOpening, moveCenter, askOpening, moveKnight, moveBishop, tapHome, askQueenEarly, moveDevelop, introCastle, moveCastle, askCanCastle, introEnPassant, moveEnPassant, askEnPassantLate,
+    introDefend, tapThreat, genFlee, genDefend, askDefended, askRunFromPawn, genSave, mateIn, introLadder, askRookFar, LADDER, genStars, pawnStars, genReach, genCapture, genBest, genSafe, genCheck, askIsCheck, tapWhoChecks, genEscape, genMate, askIsMate, askMystery, askName, askBishopColor };
 })(typeof window !== 'undefined' ? window.App : globalThis.App);
