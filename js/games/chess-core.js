@@ -266,7 +266,7 @@
       case 'escapeBlock': return typeOf(m.piece) !== 'k' && !m.cap;
       case 'promote': return !!m.promo;
       case 'reach': return m.to === sq(target);
-      case 'list': return target.includes(C.uci(m));
+      case 'list': return target.includes(C.uci(m)) || target.includes(C.uci(m).slice(0, 4)); // phong cấp luôn thành Hậu nên chỉ cần 4 chữ
       case 'castle': return !!m.castle;
       case 'enPassant': return m.epCap != null;
       case 'flee': return m.from === sq(target) && !C.attacked(next, m.to, opp);

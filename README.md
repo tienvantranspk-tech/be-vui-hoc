@@ -52,7 +52,8 @@ Muốn chuyển sang máy khác thì dùng **Sao lưu dữ liệu** trong Góc p
 - [x] **Đảo Cờ Vua, bản đầu** (tháng 11/2026) – Thế giới 1–2, 15 bài học, xem mục [Đảo Cờ Vua](#đảo-cờ-vua).
 - [x] **Đảo Cờ Vua 3D** (tháng 12/2026) – bàn cờ, quân cờ và hòn đảo 3D, hoạt cảnh riêng cho từng quân.
 - [x] **Đảo Cờ Vua, Sân đấu** (tháng 12/2026) – 6 trận đấu với thú cưng: ba trận nhỏ và ba ván cờ đầy đủ.
-- [ ] **Đảo Cờ Vua, phần tiếp:** Thế giới 3 Luật đặc biệt (nhập thành, phong cấp, bắt tốt qua đường, hòa cờ) · Thế giới 4 Đòn chiến thuật.
+- [x] **Đảo Cờ Vua, Thế giới 3** (tháng 12/2026) – nhập thành, bắt Tốt qua đường, bảo vệ quân, chiếu hết bằng hai Xe.
+- [x] **Đảo Cờ Vua, lộ trình đầy đủ** (tháng 12/2026) – thêm bài Tên các ô và 10 thế giới mới, từ đòn chiến thuật tới bậc thầy (thêm 70 bài, tất cả 90 bài).
 
 ## Đảo Lập Trình
 
@@ -83,9 +84,26 @@ Cách chơi và cách tính sao:
 Học cờ theo kiểu "mỗi bài vài phút": giới thiệu ngắn → luyện ngay → báo đúng / sai tức thì. Mỗi bài khoảng 8 câu,
 thú cưng của bé đứng cạnh bàn cờ nói lời dẫn và giải thích khi bé đi sai. Bé đi quân bằng cách chạm quân rồi chạm ô có chấm xanh, hoặc kéo quân.
 
-- **Thế giới 1 – Làm quen quân cờ (8 bài):** tên các quân, bàn cờ lúc bắt đầu, cách đi của Xe, Tượng, Hậu, Vua, Mã, Tốt (đi 2 ô nước đầu, ăn chéo, phong Hậu), bài ôn tập có trùm cuối.
+- **Thế giới 1 – Làm quen quân cờ (9 bài):** tên các quân, bàn cờ lúc bắt đầu, tên các ô (e4, f7…), cách đi của Xe, Tượng, Hậu, Vua, Mã, Tốt (đi 2 ô nước đầu, ăn chéo, phong Hậu), bài ôn tập có trùm cuối.
 - **Thế giới 2 – Ăn quân và chiếu tướng (7 bài):** ăn quân, giá trị quân (Tốt 1 · Mã 3 · Tượng 3 · Xe 5 · Hậu 9), tránh ô quân đen đang canh,
   ăn mà không bị ăn lại, chiếu tướng, ba cách thoát chiếu (chạy, ăn, chặn), chiếu hết sau một nước.
+- **Thế giới 3 – Sẵn sàng chơi ván thật (5 bài):** ra quân đầu ván, nhập thành, bắt Tốt qua đường, bảo vệ quân, hai Xe leo thang.
+- **Thế giới 4 đến 13 (69 bài):** khó dần, bài sau mở khi xong bài trước.
+
+  | Thế giới | Bé học gì |
+  |---|---|
+  | 4. Đòn chiến thuật (8) | ăn quân có lời, bắt đôi, ghim, xiên, tấn công mở, đánh mất quân bảo vệ |
+  | 5. Chiếu hết thật hay (7) | hàng cuối, Hậu có bạn giúp, chiếu hết 4 nước và cách chống, chặn chiếu hết, chiếu hết 2 nước |
+  | 6. Tàn cuộc (6) | khi nào hòa, Hậu + Vua, Xe + Vua, Tốt thông chạy đua, Vua dẫn Tốt |
+  | 7. Kì thủ nhí (6) | đọc và ghi nước đi, hai cách mở đầu ván, thú cưng định làm gì, hơn quân thì làm gì, thi tốt nghiệp |
+  | 8. Đòn phối hợp (7) | thí quân, kéo quân đi chỗ khác, nhốt quân, nước đi êm, đòn 3 và 4 nước |
+  | 9. Chiếu hết nâng cao (6) | Mã bịt đường, thí quân để chiếu hết, những đòn nổi tiếng, chiếu hết 3 nước |
+  | 10. Chiến lược (7) | Tốt mạnh yếu, cột mở, Xe hàng 7, tiền đồn, Tượng tốt xấu, an toàn của Vua |
+  | 11. Khai cuộc (7) | Ý, Tây Ban Nha, Gambit Hậu, chống Sicilia, Pháp và Caro-Kann, bẫy khai cuộc |
+  | 12. Tàn cuộc khó (8) | hai Vua đối mặt, cầm hòa, Xe, Tốt xuyên phá, hai Tượng, Tượng + Mã |
+  | 13. Bậc thầy (7) | tính trong đầu, các ván của Morphy, Anderssen, Réti, Lasker, Carlsen, thi lấy đai |
+
+  Học hết là có **kiến thức** của người chơi giỏi. Muốn đạt đẳng cấp kiện tướng thật, bé cần nhiều năm đấu với người và có thầy dạy.
 - **Sân đấu – Đấu với thú cưng (6 trận):** bé cầm quân trắng, thú cưng cầm quân đen. Trận mở theo bài đã học, không chặn các bài khác.
   - *Tốt đấu Tốt* (sau bài "Tốt tiến lên"): ai đưa được một Tốt tới hàng cuối trước thì thắng.
   - *Trận ăn quân* (sau bài "Đừng để bị ăn"): mỗi bên vài quân, sau 15 lượt ai ăn được nhiều điểm hơn thì thắng.
@@ -96,7 +114,8 @@ thú cưng của bé đứng cạnh bàn cờ nói lời dẫn và giải thích
   - Thắng 3 sao, hòa 2 sao, thua 1 sao, không bị trừ gì. Cuối ván app bày lại **nước đi hay nhất của bé**.
   - Bé thắng thì thú cưng giỏi lên một chút, thua hai ván liền thì nhẹ tay lại. Ván đang dở được giữ, lần sau chơi tiếp.
 - **Các dạng bài:** thẻ giới thiệu và bàn cờ cho bé đi thử · **ăn sao** (một quân đi nhiều nước nhặt hết ⭐; 3 sao khi đi ít nước nhất) ·
-  chạm các ô ❓ quân đi tới được · chạm vào quân cờ · chọn đáp án · **đi một nước** để ăn quân, chiếu, thoát chiếu, chiếu hết.
+  chạm các ô ❓ quân đi tới được · chạm vào quân cờ · chọn đáp án · **đi một nước** để ăn quân, chiếu, thoát chiếu, chiếu hết ·
+  chiếu hết trong 2–4 nước · **đi cả đòn** (bé đi, thú cưng đáp, bé đi tiếp; sai ở nước nào thì làm lại từ nước đó) · màn diễn thử tự chạy, xem lại được.
 - **Bàn cờ 3D:** quân cờ, bàn gỗ và hòn đảo đều là hình khối thật. Nút 🎥 trong bài học đổi giữa **3D → nhìn từ trên cao → 2D**
   (bố mẹ cũng chọn được ở Góc phụ huynh › Cài đặt). Vuốt ngoài quân cờ để xoay bàn, bấm 🎯 để về góc nhìn ban đầu.
 - **Bàn cờ là chính, chữ là phụ:** máy xoay ngang thì bàn cờ chiếm trọn chiều cao, khoảng 70% màn hình; đề bài, lời thú cưng, đáp án và nút gom vào một cột bên phải.
@@ -105,8 +124,9 @@ thú cưng của bé đứng cạnh bàn cờ nói lời dẫn và giải thích
   Vua run khi bị chiếu, ngã khi bị chiếu hết; Tốt hóa Hậu có pháo hoa. Chạm vào quân cờ, cây, thuyền để xem chúng phản ứng.
   Máy bật "Giảm chuyển động" thì app bớt hoạt cảnh.
 - **Bài mới mỗi lần chơi:** thế cờ được tạo ngẫu nhiên, và luật cờ trong `js/games/chess-core.js` kiểm tra từng thế: có lời giải, số nước ít nhất, đáp án đúng.
+  Các thế khó (đòn nhiều nước, chiếu hết, tàn cuộc, khai cuộc) lấy từ kho khoảng 1.700 thế trong `js/subjects/covua-data.js`, máy đã tìm và kiểm tra sẵn đáp án.
 - **Không tính vào điểm các môn.** Góc phụ huynh › Theo môn › Cờ vua cho biết số bài đã học, tỉ lệ đúng ngay, từng kỹ năng, và các ván đấu (thắng – hòa – thua, số gợi ý, số lần đi lại).
-- **Sửa nội dung:** `js/subjects/covua.js` (danh sách bài, cách tạo từng dạng câu). Bàn cờ và các dạng bài: `js/games/chess-ui.js`.
+- **Sửa nội dung:** `js/subjects/covua.js` (Thế giới 1–3 và các hàm dùng chung), `js/subjects/covua-nangcao.js` (Thế giới 4–13). Bàn cờ và các dạng bài: `js/games/chess-ui.js`.
   Đấu với thú cưng: `chess-rules.js` (bày quân, luật từng trận, lời gợi ý), `chess-bot.js` (cách thú cưng chọn nước đi, chạy trong Worker), `chess-match.js` (màn chơi).
   Phần 3D: `chess3d-mesh.js` (dựng khối quân cờ, cây, thuyền), `chess3d-gl.js` (vẽ bằng WebGL2: ánh sáng, bóng đổ, mặt biển),
   `chess3d.js` (máy quay, hoạt cảnh, chạm và kéo quân). Không dùng thư viện ngoài, mọi hình khối và hình SVG do app tự tạo.
@@ -258,7 +278,7 @@ css/style.css           Giao diện (màu sắc, bố cục, hiệu ứng)
 js/core/                Lõi: lưu dữ liệu, âm thanh, giọng đọc, chuyển màn hình, phần thưởng, tính toán bảng đánh giá (report.js)
 js/data/                Thú cưng, đồ ăn, phụ kiện, sticker, huy hiệu, lịch học theo tuần ở lớp (schedule.js)
 js/games/               Bộ máy chơi: các dạng câu hỏi và hình minh họa
-js/subjects/            Nội dung từng môn (Toán, Tiếng Việt, Tiếng Anh), Đảo Lập Trình (laptrinh.js), Đảo Cờ Vua (covua.js)
+js/subjects/            Nội dung từng môn (Toán, Tiếng Việt, Tiếng Anh), Đảo Lập Trình (laptrinh.js), Đảo Cờ Vua (covua.js, covua-nangcao.js, covua-data.js)
 js/screens/             Các màn hình (trang chủ, bản đồ, chơi, kết quả, thú cưng, album, phụ huynh, ảnh báo cáo tuần, nghỉ ngơi)
 tai-lieu/               Bản đồ chương trình lớp 2 (mục lục 3 môn, từ vựng tiếng Anh, tiến độ theo tuần)
 ```

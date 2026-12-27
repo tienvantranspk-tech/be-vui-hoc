@@ -7,7 +7,8 @@
      tap    – chạm vào một quân cờ (ví dụ "quân nào đang chiếu Vua?")
      ask    – chọn đáp án, có bàn cờ minh họa (hoặc đáp án là hình quân cờ)
      move   – đi một nước để đạt mục tiêu (ăn quân, chiếu, chiếu hết, thoát chiếu, nhập thành, bảo vệ quân…)
-     mateIn – chiếu hết trong vài nước: bé đi quân trắng, Vua đen của thú cưng chạy (bài hai Xe leo thang)
+     mateIn – chiếu hết trong vài nước: bé đi quân trắng, thú cưng đỡ (q.theme: 'mate'); hoặc đưa Tốt về đích (q.theme: 'promote'); mặc định là hai Xe leo thang
+     combo  – đi đúng một chuỗi nước đã soạn: bé đi, thú cưng đáp lại, bé đi tiếp (đòn chiến thuật, khai cuộc, ván cờ nổi tiếng)
      game   – đấu một ván với thú cưng (js/games/chess-match.js)
    Bàn cờ có hai cách hiển thị: 3D (js/games/chess3d.js, mặc định) và 2D (View2D trong tệp này; dùng khi máy không chạy được 3D
    hoặc khi bé / bố mẹ chọn). Mọi dạng bài chỉ làm việc với Board(), không cần biết đang là 3D hay 2D.
@@ -371,6 +372,26 @@
 
   // ===== Các dạng bài =====
   const MODES = {};
+  // Tìm nước đi theo 4 chữ "e7e8" (phong cấp luôn thành Hậu nên không cần chữ thứ năm)
+  const findU = (pos, u) => C.allLegal(pos).find((m) => C.uci(m).slice(0, 4) === u.slice(0, 4)) || null;
+  // Quân vừa đi (và quân đứng sau nó) đang nhắm vào những quân đen nào: tô vàng cho bé thấy đòn
+  function threats(board, m) {
+    const pos = board.pos, by = C.colorOf(m.piece), out = [];
+    for (let i = 0; i < 64; i++) {
+      const p = pos.b[i];
+      if (!p || C.colorOf(p) === by || C.typeOf(p) === 'p') continue;
+      const a = C.attackers(pos, i, by);
+      if (a.includes(m.to) || a.some((j) => 'rbq'.includes(C.typeOf(pos.b[j])) && between(j, i, m.from))) out.push(i);
+    }
+    return out;
+  }
+  const between = (a, b, c) => { // ô c nằm trên đường thẳng từ a tới b
+    const dx = Math.sign((b & 7) - (a & 7)), dy = Math.sign((b >> 3) - (a >> 3));
+    let x = (a & 7) + dx, y = (a >> 3) + dy;
+    while (C.at(x, y) >= 0 && C.at(x, y) !== b) { if (C.at(x, y) === c) return true; x += dx; y += dy; }
+    return false;
+  };
+  let demo = 0;
 
   // ---- Giới thiệu ----
   MODES.intro = (q, area, api, ctx) => {
@@ -413,6 +434,39 @@
         C.pseudo({ ...board.pos, turn: C.colorOf(board.pos.b[i]) }, i).forEach((m) => { board.mark(m.to, 'mv'); if (m.cap) board.mark(m.to, 'cap'); });
       }
       (q.hl || []).forEach((s) => board.mark(C.sq(s), 'hl'));
+      (q.dots || []).forEach((s) => board.mark(C.sq(s), 'mv'));
+      // Diễn thử: quân tự đi theo q.demo, bấm "Xem lại" để xem lần nữa
+      if (q.demo) {
+        const start = board.pos;
+        const again = h('button.btn.white.ch-tool', { type: 'button', onclick: () => { App.Sound.play('tap'); show(); } }, '🔁 Xem lại');
+        area.appendChild(h('div.ch-tools', again));
+        const show = async () => {
+          const my = ++demo;
+          const off = () => !area.isConnected || my !== demo;
+          board.clear('hl', 'mate', 'ok');
+          board.draw(start);
+          (q.hl || []).forEach((s) => board.mark(C.sq(s), 'hl'));
+          await sleep(1300);
+          for (const u of q.demo) {
+            if (off()) return;
+            const m = findU(board.pos, u);
+            if (!m) return;
+            board.clear('hl', 'ok');
+            board.mark(m.from, 'ok');
+            await sleep(420);
+            if (off()) return;
+            moveSound(board, m);
+            await board.move(m, C.make(board.pos, m));
+            if (off()) return;
+            board.clear('ok');
+            if (C.colorOf(m.piece) === 'w') threats(board, m).forEach((i) => board.mark(i, 'hl'));
+            await sleep(950);
+          }
+          if (off()) return;
+          if (C.isMate(board.pos)) { const k = C.kingOf(board.pos, board.pos.turn); board.mark(k, 'mate'); board.topple(k, true); }
+        };
+        show();
+      }
     }
     if (q.lines) area.appendChild(h('ul.ch-lines', q.lines.map((t) => h('li', t))));
     if (q.tip) ctx.say(q.tip);
@@ -576,10 +630,10 @@
     (q.hl || []).forEach((s) => board.mark(C.sq(s), 'hl'));
     board.el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      const i = board.pick(e, (j) => !!board.pos.b[j]);
+      const i = q.squares ? board.pick(e, (j, r) => !r || j === r.plane) : board.pick(e, (j) => !!board.pos.b[j]);
       board.press(e, () => {
         if (locked || i < 0) return;
-        if (!board.pos.b[i]) { ctx.say('Chạm vào một quân cờ nhé!', true); return; }
+        if (!q.squares && !board.pos.b[i]) { ctx.say('Chạm vào một quân cờ nhé!', true); return; }
         App.Sound.play('tap');
         last = board.last = i;
         board.mark(i, 'sel');
@@ -592,6 +646,7 @@
         if (first) { record(q.skill, ok); first = false; }
         board.clear('sel');
         board.mark(last, ok ? 'ok' : 'no');
+        if (!ok && q.squares) { q.hint = `Đó là ô ${C.nameOf(last)}. ${q.miss || 'Chữ cái ở cạnh dưới, số ở cạnh trái bàn cờ.'}`; ctx.say('Chưa đúng ô rồi, bé tìm lại nhé!', true); } else if (q.squares) ctx.say('Đúng ô rồi!');
       },
       retry() { locked = false; board.clear('no'); },
       reveal() { locked = true; board.clear('no'); q.answer.forEach((s) => board.mark(C.sq(s), 'ok')); },
@@ -690,6 +745,11 @@
         return `Ô đó ${C.NAME[C.typeOf(next.b[hunter])]} đen ăn được quân của bé (ô vàng)!`;
       };
       if (q.goal === 'defend' && m.from === C.sq(q.target)) return 'Lần này để nguyên quân bị dọa, đưa một quân khác tới bảo vệ nó nhé!';
+      if (C.isStalemate(next)) return 'Ối! Vua đen hết nước đi mà không bị chiếu: ván cờ hòa mất!';
+      if (q.threat) { // thú cưng đang dọa chiếu hết: chỉ cho bé thấy nước chiếu hết vẫn còn
+        const x = C.allLegal(next).find((y) => C.isMate(C.make(next, y)));
+        if (x) { board.mark(x.from, 'hl'); board.mark(x.to, 'hl'); return `Vẫn bị chiếu hết: ${C.NAME[C.typeOf(x.piece)]} đen tới ô ${C.nameOf(x.to)} (ô vàng)!`; }
+      }
       if (['list', 'flee', 'defend', 'save'].includes(q.goal)) { const e = eaten(); if (e) return e; }
       if (q.goal === 'list' && q.miss) return q.miss;
       const check = C.inCheck(next, opp);
@@ -755,14 +815,16 @@
   MODES.mateIn = (q, area, api, ctx) => {
     const start = C.parse(q.fen);
     const board = ctx.board();
-    let pos = start, used = 0, busy = false, locked = false, alive = true, first = true, run = 0;
+    let pos = start, used = 0, busy = false, locked = false, alive = true, first = true, run = 0, onLine = true;
+    const theme = q.theme || 'ladder', promo = theme === 'promote';
+    const few = start.b.filter(Boolean).length <= 5; // ít quân: mất một quân là hết chiếu hết được
     const count = h('div.ch-count');
     const bReset = h('button.btn.white.ch-tool', { type: 'button', 'aria-label': 'Làm lại', onclick: () => { if (busy || locked) return; App.Sound.play('tap'); reset(true); } }, '↩️ Làm lại');
     area.append(count, h('div.ch-tools', bReset));
     const drawCount = () => { count.textContent = `👣 Nước thứ ${Math.min(used + 1, q.n)} / ${q.n}`; };
     function reset(manual) {
       run++;
-      pos = start; used = 0; busy = false;
+      pos = start; used = 0; busy = false; onLine = true;
       board.clear('no', 'hl', 'mate');
       board.draw(pos);
       drawCount();
@@ -771,7 +833,10 @@
     // Nước chạy của Vua đen: nước mà bé khó chiếu hết nhất (tính trước đủ số nước bé còn lại)
     function reply(p) {
       const left = q.n - used;
-      const list = App.ChessBot.rank(C.fen(p), { depth: Math.min(5, 2 * left) });
+      // Bé đang đi đúng lời giải: đáp theo lời giải, khỏi phải tính (bàn nhiều quân tính lâu)
+      const ready = onLine && (q.line || [])[used * 2 - 1];
+      if (ready) { const m = findU(p, ready); if (m) return m; }
+      const list = App.ChessBot.rank(C.fen(p), { depth: Math.min(few ? 5 : 3, 2 * left) });
       if (!list.length) return null;
       const best = list[0];
       return C.legal(p, best.from).find((m) => m.to === best.to) || null;
@@ -784,19 +849,21 @@
     const mover = Mover(board, {
       enabled: () => !busy && !locked,
       movesOf: (i) => (pos.b[i] && C.colorOf(pos.b[i]) === 'w' ? C.legal(pos, i) : null),
-      onBadTap: (i) => { if (pos.b[i] && C.colorOf(pos.b[i]) === 'b') ctx.say(`Vua đen là của ${App.Store.state.pet.name}. Bé đi quân trắng nhé!`, true); },
+      onBadTap: (i) => { if (pos.b[i] && C.colorOf(pos.b[i]) === 'b') ctx.say(`Quân đen là của ${App.Store.state.pet.name}. Bé đi quân trắng nhé!`, true); },
       onMove: async (m) => {
         const my = run;
         busy = true;
+        if (onLine && C.uci(m).slice(0, 4) !== ((q.line || [])[used * 2] || '').slice(0, 4)) onLine = false;
         used++;
         moveSound(board, m);
         const next = C.make(pos, m);
         await board.move(m, next);
         if (!alive || my !== run) return;
         pos = next;
+        if (promo && m.promo && !C.isStalemate(pos) && !C.legal(pos, C.kingOf(pos, 'b')).some((x) => x.to === m.to)) { locked = true; busy = false; api.submit('mate'); return; }
         if (C.isMate(pos)) { locked = true; busy = false; api.submit('mate'); return; }
         if (C.isStalemate(pos)) { fail('Ối! Vua đen hết đường đi mà không bị chiếu: ván cờ hòa mất. Nhớ chừa cho Vua đen một ô nhé!'); return; }
-        if (used >= q.n) { fail(`Đã đi ${q.n} nước mà Vua đen vẫn chưa bị chiếu hết. Hai Xe thay nhau đi lên như leo thang nhé!`); return; }
+        if (used >= q.n) { fail(promo ? `Đã đi ${q.n} nước mà Tốt chưa về đích. Vua đi trước mở đường cho Tốt nhé!` : `Đã đi ${q.n} nước mà Vua đen vẫn chưa bị chiếu hết. ${theme === 'ladder' ? 'Hai Xe thay nhau đi lên như leo thang nhé!' : q.miss || 'Tìm nước chặn đường chạy của Vua đen trước nhé!'}`); return; }
         drawCount();
         await sleep(380);
         if (!alive || my !== run) return;
@@ -806,13 +873,14 @@
         await board.move(r, after);
         if (!alive || my !== run) return;
         pos = after;
-        if (r.cap) {
+        if (r.cap && (theme !== 'mate' || few)) {
           board.mark(r.to, 'no');
-          fail(`Ối! Vua đen ăn mất ${C.NAME[C.typeOf(r.cap)]} rồi. Xe phải đứng xa Vua đen nhé!`);
+          fail(`Ối! Vua đen ăn mất ${C.NAME[C.typeOf(r.cap)]} rồi. ${theme === 'ladder' ? 'Xe phải đứng xa Vua đen nhé!' : promo ? 'Vua phải đứng gần để giữ Tốt nhé!' : 'Đừng để quân đứng sát Vua đen mà không ai canh nhé!'}`);
           return;
         }
         busy = false;
-        ctx.say(`${App.Store.state.pet.name} chạy Vua tới ô ${C.nameOf(r.to)}. Tới lượt bé!`);
+        ctx.say(C.isMate(pos) ? 'Ối, Vua trắng bị chiếu hết mất rồi!' : `${App.Store.state.pet.name} đi ${C.NAME[C.typeOf(r.piece)]} tới ô ${C.nameOf(r.to)}. Tới lượt bé!`);
+        if (C.isMate(pos)) fail('Thú cưng chiếu hết trước mất rồi. Mỗi nước đều phải chiếu Vua đen nhé!');
       },
     });
     reset();
@@ -820,11 +888,12 @@
     return {
       showResult(ok) {
         if (first) { record(q.skill, ok); first = false; }
-        if (ok) {
+        if (ok && promo) ctx.say('👑 Tốt về đích, thành Hậu rồi!');
+        else if (ok) {
           const k = C.kingOf(pos, 'b');
           board.mark(k, 'mate');
           setTimeout(() => { if (alive) board.topple(k); }, 350);
-          ctx.say('🏆 Chiếu hết! Hai Xe leo thang giỏi quá!');
+          ctx.say(theme === 'ladder' ? '🏆 Chiếu hết! Hai Xe leo thang giỏi quá!' : '🏆 Chiếu hết! Bé tính giỏi quá!');
         } else if (q.hint) ctx.say(q.hint, true, true);
       },
       // Để bé kịp nhìn chuyện vừa xảy ra (Vua đen ăn Xe, hòa…) rồi mới bày lại bàn cờ
@@ -841,7 +910,7 @@
         await sleep(500);
         for (const u of q.line || []) {
           if (!alive || my !== run) return;
-          const m = C.find(pos, u);
+          const m = findU(pos, u);
           if (!m) break;
           board.mark(m.from, 'ok');
           await sleep(450);
@@ -858,6 +927,119 @@
     };
   };
 
+  // ---- Chuỗi nước đã soạn: bé đi, thú cưng đáp, bé đi tiếp ----
+  // q.steps: [{ ok: [các nước đúng], re: nước thú cưng đáp }] · q.texts: lời dẫn từng bước · q.tactic: tô vàng những quân đang bị nhắm
+  MODES.combo = (q, area, api, ctx) => {
+    const start = C.parse(q.fen), n = q.steps.length;
+    const board = ctx.board();
+    let pos = start, k = 0, locked = false, alive = true, first = true, run = 0;
+    const only = q.only ? C.sq(q.only) : -1;
+    const count = h('div.ch-count');
+    if (n > 1) area.append(count);
+    const lead = () => { count.textContent = `👣 Nước thứ ${Math.min(k + 1, n)} / ${n}`; if (q.texts && q.texts[k]) ctx.say(q.texts[k], false, k > 0); };
+    (q.hl || []).forEach((s) => board.mark(C.sq(s), 'hl'));
+    function why(m, next) {
+      const hunter = C.attackers(next, m.to, 'b')[0];
+      if (hunter != null && !q.book && (!C.attacked(next, m.to, 'w') || C.VALUE[C.typeOf(m.piece)] > C.VALUE[C.typeOf(next.b[hunter])])) {
+        board.mark(hunter, 'hl');
+        return `Ô đó ${C.NAME[C.typeOf(next.b[hunter])]} đen ăn được quân của bé (ô vàng)!`;
+      }
+      if (q.book) return (q.texts && q.texts[k]) || (q.hints && q.hints[k]) || q.miss;
+      return k > 0 ? 'Đòn đã ra rồi, giờ tìm nước lời nhất nhé!' : q.miss || 'Nước này chưa phải đòn hay nhất. Nhìn kĩ lại nhé!';
+    }
+    const mover = Mover(board, {
+      enabled: () => !locked,
+      movesOf: (i) => (pos.b[i] && C.colorOf(pos.b[i]) === 'w' && (only < 0 || k > 0 || i === only) ? C.legal(pos, i) : null),
+      onBadTap: (i) => {
+        if (!pos.b[i]) return;
+        if (C.colorOf(pos.b[i]) === 'b') ctx.say('Bé đi quân trắng nhé!', true);
+        else if (only >= 0) ctx.say(`Lần này bé đi ${C.NAME[C.typeOf(pos.b[only])]} nhé!`, true);
+      },
+      onMove: async (m) => {
+        const my = run, step = q.steps[k];
+        locked = true;
+        board.clear('hl');
+        moveSound(board, m);
+        const next = C.make(pos, m);
+        await board.move(m, next);
+        if (!alive || my !== run) return;
+        const mate = C.isMate(next);
+        if (!step.ok.includes(C.uci(m).slice(0, 4)) && !mate) {
+          board.mark(m.to, 'no');
+          q.hint = why(m, next);
+          api.submit('fail');
+          return;
+        }
+        if (q.tactic) threats(board, m).forEach((i) => board.mark(i, 'hl'));
+        if (k === n - 1 || mate) { pos = next; await sleep(260); if (alive && my === run) api.submit('win'); return; }
+        const old = api.card.querySelector('.q-hint'); // lời gợi ý của nước trước đã xong việc
+        if (old) old.remove();
+        App.Sound.play('pop');
+        ctx.say((q.cheers && q.cheers[k]) || '👍 Đúng rồi! Xem thú cưng đáp lại nhé.');
+        await sleep(q.tactic ? 1000 : 500);
+        if (!alive || my !== run) return;
+        const re = findU(next, step.re);
+        const after = C.make(next, re);
+        board.clear('hl');
+        moveSound(board, re);
+        await board.move(re, after);
+        if (!alive || my !== run) return;
+        pos = after;
+        k++;
+        locked = false;
+        lead();
+        if (!(q.texts && q.texts[k])) ctx.say(`${App.Store.state.pet.name} đi ${C.NAME[C.typeOf(re.piece)]} tới ô ${C.nameOf(re.to)}. Tới lượt bé!`);
+      },
+    });
+    lead();
+    if (only >= 0) setTimeout(() => { if (alive && !locked) mover.select(only); }, 450);
+    return {
+      showResult(ok) {
+        if (first) { record(q.skill, ok); first = false; }
+        if (!ok) { ctx.say(q.hint, true, true); return; }
+        if (C.isMate(pos)) { const b = C.kingOf(pos, 'b'); board.mark(b, 'mate'); setTimeout(() => { if (alive) board.topple(b); }, 350); ctx.say('🏆 Chiếu hết!'); }
+        else ctx.say(q.done || '🎯 Đòn hay quá!');
+      },
+      // Sai ở bước nào thì làm lại từ bước đó
+      retry() {
+        const my = ++run;
+        setTimeout(() => {
+          if (!alive || my !== run) return;
+          board.clear('no', 'hl', 'mate');
+          board.draw(pos);
+          if (k === 0) (q.hl || []).forEach((s) => board.mark(C.sq(s), 'hl'));
+          locked = false;
+          ctx.say((q.texts && q.texts[k]) || q.tip || 'Bé thử nước khác nhé!');
+          if (only >= 0 && k === 0) mover.select(only);
+        }, 900);
+      },
+      async reveal() {
+        locked = true;
+        const my = ++run;
+        await sleep(700);
+        if (!alive) return;
+        board.clear('no', 'hl', 'mate');
+        board.draw(pos);
+        await sleep(400);
+        for (let j = k; j < n; j++) for (const u of [q.steps[j].ok[0], q.steps[j].re]) {
+          if (!u || !alive || my !== run) continue;
+          const m = findU(pos, u);
+          if (!m) return;
+          board.clear('ok');
+          board.mark(m.from, 'ok');
+          await sleep(420);
+          if (!alive || my !== run) return;
+          const next = C.make(pos, m);
+          await board.move(m, next);
+          pos = next;
+          await sleep(420);
+        }
+        if (alive && my === run && C.isMate(pos)) { const b = C.kingOf(pos, 'b'); board.mark(b, 'mate'); setTimeout(() => { if (alive) board.topple(b); }, 350); }
+      },
+      destroy() { alive = false; },
+    };
+  };
+
   // Lời dẫn mặc định của thú cưng cho từng dạng bài
   const COACH = {
     tap: 'Chạm vào quân cờ trên bàn nhé!',
@@ -865,9 +1047,12 @@
     stars: 'Chạm vào quân, rồi chạm vào ô có chấm xanh để đi. Dừng ở ô có ⭐ là nhặt được sao!',
     reach: 'Ô ❓ nào quân đi một nước tới được thì chạm vào để đánh dấu ✔️.',
     mateIn: 'Bé đi quân trắng, Vua đen sẽ chạy. Chiếu hết trước khi hết số nước nhé!',
+    promote: 'Đưa Tốt tới hàng cuối, đừng để Vua đen ăn mất nhé!',
+    squares: 'Tìm chữ cái ở cạnh dưới, rồi tìm số ở cạnh trái. Hai đường gặp nhau ở đâu thì chạm vào đó!',
+    combo: 'Bé đi quân trắng, thú cưng sẽ đáp lại. Nhìn thật kĩ rồi mới đi nhé!',
   };
   // Bé đã nghe cách chơi hai lần thì thú cưng chỉ nói ngắn, đỡ chữ trên màn hình
-  const SHORT = { tap: 'Quân nào nhỉ?', move: 'Tới lượt bé!', stars: 'Nhặt hết ⭐ nào!', reach: 'Nhìn kĩ từng ô nhé!', mateIn: 'Leo thang nào!' };
+  const SHORT = { tap: 'Quân nào nhỉ?', move: 'Tới lượt bé!', stars: 'Nhặt hết ⭐ nào!', reach: 'Nhìn kĩ từng ô nhé!', mateIn: 'Tính kĩ từng nước nhé!', promote: 'Tốt ơi, tiến lên!', squares: 'Ô nào nhỉ?', combo: 'Tìm đòn nào!' };
   const told = {};
 
   QT.chess = {
@@ -920,7 +1105,8 @@
       }
       coach.hidden = true;
       area.appendChild(coach);
-      if (COACH[q.mode]) ctx.say((told[q.mode] = (told[q.mode] || 0) + 1) > 2 ? SHORT[q.mode] : COACH[q.mode]);
+      const kind = q.theme === 'promote' ? 'promote' : q.squares ? 'squares' : q.mode;
+      if (COACH[kind]) ctx.say((told[kind] = (told[kind] || 0) + 1) > 2 ? SHORT[kind] : COACH[kind]);
       const ctrl = MODES[q.mode](q, area, api, ctx);
       return {
         showResult(ok, v) { if (ctrl.showResult) ctrl.showResult(ok, v); ctx.cheer(ok); },
@@ -934,6 +1120,7 @@
       if (q.mode === 'reach') return JSON.stringify(v) === JSON.stringify(q.answer.slice().sort());
       if (q.mode === 'tap') return q.answer.includes(v);
       if (q.mode === 'mateIn') return v === 'mate';
+      if (q.mode === 'combo') return v === 'win';
       if (q.mode === 'ask') return String(v) === String(q.answer);
       if (q.mode === 'move') {
         const pos = C.parse(q.fen);

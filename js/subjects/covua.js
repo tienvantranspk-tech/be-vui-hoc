@@ -2,7 +2,8 @@
    Mỗi chặng là một bài học khoảng 8 câu. Câu hỏi được tạo ngẫu nhiên mỗi lần chơi (thế cờ khác nhau),
    mọi thế cờ đều được bộ luật trong js/games/chess-core.js kiểm tra: có lời giải, số nước ít nhất, đáp án đúng.
    Thế giới 1: Làm quen quân cờ · Thế giới 2: Ăn quân và chiếu tướng · Sân đấu: đấu với thú cưng
-   Thế giới 3: Sẵn sàng chơi ván thật (ra quân, nhập thành, bắt Tốt qua đường, bảo vệ quân, hai Xe leo thang) · Thế giới 4: sắp có.
+   Thế giới 3: Sẵn sàng chơi ván thật (ra quân, nhập thành, bắt Tốt qua đường, bảo vệ quân, hai Xe leo thang)
+   Thế giới 4–13 (đòn chiến thuật … bậc thầy): js/subjects/covua-nangcao.js, dùng chung các hàm ở C.kit cuối tệp này.
    Không tính vào điểm các môn; Góc phụ huynh › Theo môn › Cờ vua cho biết kết quả từng kỹ năng. */
 (function (App) {
   'use strict';
@@ -22,7 +23,7 @@
   const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1';
 
   C.SKILLS = {
-    'chess.name': 'Nhận biết quân cờ',
+    'chess.name': 'Nhận biết quân cờ', 'chess.coord': 'Đọc tên ô cờ',
     'chess.move.r': 'Cách đi của Xe', 'chess.move.b': 'Cách đi của Tượng', 'chess.move.q': 'Cách đi của Hậu',
     'chess.move.k': 'Cách đi của Vua', 'chess.move.n': 'Cách đi của Mã', 'chess.move.p': 'Cách đi của Tốt',
     'chess.capture': 'Ăn quân', 'chess.value': 'Giá trị quân cờ', 'chess.safe': 'Tránh bị ăn quân',
@@ -93,6 +94,24 @@
   const askWhoFirst = () => Q('ask', 'chess.name', 'Lúc bắt đầu ván cờ, bên nào được đi trước?', {
     fen: START, options: ['Bên trắng', 'Bên đen'], answer: 'Bên trắng', explain: 'Bên trắng luôn đi trước, sau đó hai bên thay nhau đi.',
   });
+
+  // ===== Tên các ô (tọa độ) =====
+  const introCoord = () => Q('intro', 'chess.intro', 'Mỗi ô cờ có một cái tên: chữ cái trước, số sau. Ô vàng tên là e4.', {
+    fen: '8/8/8/8/8/8/8/8 w - - 0 1', hl: ['e4'], dots: ['e1', 'e2', 'e3', 'a4', 'b4', 'c4', 'd4'],
+    lines: ['Chữ cái a tới h nằm ở cạnh dưới bàn cờ.', 'Số 1 tới 8 nằm ở cạnh trái.', 'Từ chữ e đi lên, từ số 4 đi ngang: gặp nhau ở e4!'],
+  });
+  const tapSquare = (busy) => {
+    const s = pickSq(() => true);
+    const fen = busy ? U.pick([START, 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w - - 0 1']) : '8/8/8/8/8/8/8/8 w - - 0 1';
+    return Q('tap', 'chess.coord', `Chạm vào ô ${s}`, { fen, squares: true, answer: [s], answerLabel: `ô ${s} (ô tô xanh)`, explain: `Từ chữ ${s[0]} đi lên, từ số ${s[1]} đi ngang.` });
+  };
+  const askSquare = () => {
+    const s = pickSq((x) => x[0].charCodeAt(0) - 96 !== Number(x[1]));
+    const swap = 'abcdefgh'[Number(s[1]) - 1] + (s.charCodeAt(0) - 96); // đọc nhầm chữ và số
+    const other = [pickSq((x) => x[0] === s[0] && x !== s && x !== swap), pickSq((x) => x[1] === s[1] && x !== s && x !== swap)];
+    const p = U.pick(['R', 'N', 'B', 'Q', 'K']);
+    return Q('ask', 'chess.coord', `${N[p.toLowerCase()]} trắng đang đứng ở ô nào?`, { fen: C.fenOf({ [s]: p }), hl: [s], options: U.shuffle([s, swap, ...other]), answer: s, explain: `Nhìn xuống dưới thấy chữ ${s[0]}, nhìn sang trái thấy số ${s[1]}.` });
+  };
 
   // ===== Ăn sao: một quân đi nhiều nước nhặt hết sao =====
   function genStars(t, n, o = {}) {
@@ -483,17 +502,18 @@
 
   const W1 = [
     lesson('s1', 'Bài 1', 'Các quân cờ', '👋', [introPieces, introStart, () => tapStart('r'), () => tapStart('n'), askName, () => tapStart(U.pick(['b', 'q', 'k'])), askName, askWhoFirst]),
-    lesson('s2', 'Bài 2', 'Xe đi thẳng', '🏰', [() => introMove('r'), () => genReach('r'), () => genStars('r', 1, { min: 1, max: 1 }), () => genStars('r', 2, { min: 2, max: 3 }),
+    lesson('s9', 'Bài 2', 'Tên các ô', '🗺️', [introCoord, () => tapSquare(), askSquare, () => tapSquare(), askSquare, () => tapSquare(true), askSquare, () => tapSquare(true)]), // thêm sau nên mã là s9, đứng thứ hai
+    lesson('s2', 'Bài 3', 'Xe đi thẳng', '🏰', [() => introMove('r'), () => genReach('r'), () => genStars('r', 1, { min: 1, max: 1 }), () => genStars('r', 2, { min: 2, max: 3 }),
       () => genReach('r', { blockers: 2 }), () => askFact('r'), () => genStars('r', 3, { min: 3, max: 4 }), () => genStars('r', 3, { min: 4, max: 5 })]),
-    lesson('s3', 'Bài 3', 'Tượng đi chéo', '↗️', [() => introMove('b'), () => genReach('b'), () => genStars('b', 1, { min: 1, max: 1 }), () => genStars('b', 2, { min: 2, max: 3 }),
+    lesson('s3', 'Bài 4', 'Tượng đi chéo', '↗️', [() => introMove('b'), () => genReach('b'), () => genStars('b', 1, { min: 1, max: 1 }), () => genStars('b', 2, { min: 2, max: 3 }),
       askBishopColor, () => genReach('b', { blockers: 2 }), () => genStars('b', 3, { min: 3, max: 4 }), () => genStars('b', 3, { min: 4, max: 5 })]),
-    lesson('s4', 'Bài 4', 'Hậu mạnh nhất', '👸', [() => introMove('q'), () => genReach('q'), () => genStars('q', 2, { min: 2, max: 2 }), () => askFact('q'),
+    lesson('s4', 'Bài 5', 'Hậu mạnh nhất', '👸', [() => introMove('q'), () => genReach('q'), () => genStars('q', 2, { min: 2, max: 2 }), () => askFact('q'),
       () => genStars('q', 3, { min: 3, max: 3 }), () => genReach('q', { blockers: 2 }), () => genStars('q', 4, { min: 3, max: 4 }), () => genStars('q', 3, { min: 3, max: 4 })]),
-    lesson('s5', 'Bài 5', 'Vua đi từng ô', '🤴', [() => introMove('k'), () => genReach('k'), () => genStars('k', 1, { min: 2, max: 3 }), () => askFact('k'),
+    lesson('s5', 'Bài 6', 'Vua đi từng ô', '🤴', [() => introMove('k'), () => genReach('k'), () => genStars('k', 1, { min: 2, max: 3 }), () => askFact('k'),
       () => genStars('k', 2, { near: 3, min: 3, max: 4 }), () => genReach('k'), () => genStars('k', 3, { near: 3, min: 4, max: 6 }), () => genStars('k', 2, { near: 4, min: 4, max: 6 })]),
-    lesson('s6', 'Bài 6', 'Mã nhảy chữ L', '🐴', [() => introMove('n'), introKnightJump, () => genReach('n'), () => genStars('n', 1, { min: 1, max: 1 }),
+    lesson('s6', 'Bài 7', 'Mã nhảy chữ L', '🐴', [() => introMove('n'), introKnightJump, () => genReach('n'), () => genStars('n', 1, { min: 1, max: 1 }),
       () => askFact('n'), () => genStars('n', 1, { min: 2, max: 2 }), () => genReach('n', { blockers: 3 }), () => genStars('n', 2, { near: 3, min: 3, max: 4 })]),
-    lesson('s7', 'Bài 7', 'Tốt tiến lên', '♟️', [() => introMove('p'), () => pawnStars('double'), introPawnCapture, () => genReach('p', { enemies: ['p', 'n'] }),
+    lesson('s7', 'Bài 8', 'Tốt tiến lên', '♟️', [() => introMove('p'), () => pawnStars('double'), introPawnCapture, () => genReach('p', { enemies: ['p', 'n'] }),
       () => pawnStars('two'), () => askFact('p'), () => pawnStars('capture'), () => pawnStars('promote')]),
     lesson('s8', 'Ôn tập', 'Ôn tập: các quân cờ', '🏆', [askName, () => genStars(U.pick(T5), 2, { min: 2, max: 4 }), askMystery, () => genReach(U.pick(T5), { blockers: 1 }),
       () => genStars(U.pick(['r', 'q', 'n']), 3, { min: 3, max: 5 }), askMystery, () => pawnStars(U.pick(['capture', 'promote'])), () => genStars(U.pick(['b', 'k', 'n']), 2, { min: 2, max: 4, near: 4 })], { review: true }),
@@ -885,8 +905,6 @@
       'Ván cờ đầy đủ. Bé thắng càng nhiều, thú cưng càng tính trước giỏi hơn: thử thách khó nhất đảo!', 'khoảng 15–30 phút'),
   ];
 
-  const soon = (n) => Array.from({ length: n }, (_, i) => ({ id: 'x' + (i + 1), short: `Bài ${i + 1}`, name: 'Sắp có', icon: '🚧' }));
-
   App.Curriculum = App.Curriculum || {};
   App.Curriculum.chess = {
     id: 'chess',
@@ -900,10 +918,12 @@
       { id: 't2', short: 'Thế giới 2', name: 'Ăn quân và chiếu tướng', icon: '⚔️', idea: 'Ăn quân, giá trị quân, chiếu, thoát chiếu, chiếu hết.', stages: W2 },
       { id: 't5', short: 'Sân đấu', name: 'Đấu với thú cưng', icon: '🐾', idea: 'Trận nhỏ mở dần theo bài đã học, rồi tới ván cờ đầy đủ.', arena: true, stages: ARENA },
       { id: 't3', short: 'Thế giới 3', name: 'Sẵn sàng chơi ván thật', icon: '🚀', idea: 'Ra quân đầu ván, nhập thành, bảo vệ quân, hai Xe leo thang.', stages: W3 },
-      { id: 't4', short: 'Thế giới 4', name: 'Đòn chiến thuật', icon: '🎯', stages: soon(4) },
+      // Thế giới 4 trở đi: js/subjects/covua-nangcao.js nối thêm vào đây
     ],
   };
+  // Cho js/subjects/covua-nangcao.js dùng chung
+  C.kit = { Q, tryMake, pickSq, clean, lesson, scatter, boardWith, posOf, X, Y, rank, dist, light, inner, pawnOk, START, START_KQ, playLine, names, genMate, moveDevelop, moveCastle, askRookFar };
   // Dùng khi kiểm thử
-  C.gen = { introOpening, moveCenter, askOpening, moveKnight, moveBishop, tapHome, askQueenEarly, moveDevelop, introCastle, moveCastle, askCanCastle, introEnPassant, moveEnPassant, askEnPassantLate,
+  C.gen = { introCoord, tapSquare, askSquare, introOpening, moveCenter, askOpening, moveKnight, moveBishop, tapHome, askQueenEarly, moveDevelop, introCastle, moveCastle, askCanCastle, introEnPassant, moveEnPassant, askEnPassantLate,
     introDefend, tapThreat, genFlee, genDefend, askDefended, askRunFromPawn, genSave, mateIn, introLadder, askRookFar, LADDER, genStars, pawnStars, genReach, genCapture, genBest, genSafe, genCheck, askIsCheck, tapWhoChecks, genEscape, genMate, askIsMate, askMystery, askName, askBishopColor };
 })(typeof window !== 'undefined' ? window.App : globalThis.App);
